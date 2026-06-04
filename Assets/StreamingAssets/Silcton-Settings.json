@@ -1,0 +1,11 @@
+{
+    "movement_interval": 0.1,
+    "t_sample": 1.0,
+    "main_routes": ["Silcton_A_Arrows_Standalone","Silcton_B_Arrows_Standalone"],
+    "connecting_routes": ["Silcton_C1_Arrows_Standalone","Silcton_C2_Arrows_Standalone"],
+    "pointing_scene": "Silcton_Pointing_Standalone",
+    "experiment_location": "GeorgiaTech",
+    "randomize_main_routes": true,
+    "randomize_connecting_routes": true,
+    "look_speed": 0.1
+}

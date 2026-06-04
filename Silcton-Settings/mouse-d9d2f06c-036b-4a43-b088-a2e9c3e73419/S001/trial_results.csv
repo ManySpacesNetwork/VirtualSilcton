@@ -1,0 +1,3 @@
+experiment,ppid,session_num,trial_num,block_num,trial_num_in_block,start_time,end_time,player_0_movement_location_0,player_1_movement_location_0
+Silcton-Settings,mouse-d9d2f06c-036b-4a43-b088-a2e9c3e73419,1,1,1,1,3.667112,319.8015,Silcton-Settings/mouse-d9d2f06c-036b-4a43-b088-a2e9c3e73419/S001/trackers/player_0_movement_T001.csv,
+Silcton-Settings,mouse-d9d2f06c-036b-4a43-b088-a2e9c3e73419,1,2,1,2,320.0136,326.1607,,Silcton-Settings/mouse-d9d2f06c-036b-4a43-b088-a2e9c3e73419/S001/trackers/player_1_movement_T002.csv
