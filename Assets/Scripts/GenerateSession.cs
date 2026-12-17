@@ -10,16 +10,15 @@ public class GenerateSession : MonoBehaviour
 {
     public int scene = 0;
     List<string> routeSequence;
-    public float movement_interval = 0.1f;
-    public float t_sample = 1.0f;
+    // Route configuration. Values in StreamingAssets/Silcton-Settings.json override these
+    // (see SilctonSettings); these Inspector values are the fallback.
     public List<string> main_routes = new List<string>(){"Silcton_A_Arrows_Standalone","Silcton_B_Arrows_Standalone"};
     public List<string> connecting_route = new List<string>() {"Silcton_C1_Arrows_Standalone","Silcton_C2_Arrows_Standalone"};
     public string pointing_scene = "Silcton_Pointing_Standalone";
-    public string experiment_location = "ManySpaces-Online";
     public bool randomize_main_routes = true;
     public bool randomize_connecting_routes = true;
-    public float look_speed = 0.1f;
     public GameObject endUI;
+    SilctonSettings.Resolved config;
     bool quitting = false;
     void Start()
     {
@@ -28,6 +27,10 @@ public class GenerateSession : MonoBehaviour
 
     public void GenerateExperiment(Session session)
     {
+        config = SilctonSettings.GetOrResolveNow(ConnectedSpacesLauncher.Launch);
+        ApplyRouteConfig(config);
+        config.ApplyToSession(session);
+
         var main   = main_routes;
         var conn   = connecting_route;
 
@@ -72,6 +75,13 @@ public class GenerateSession : MonoBehaviour
         ppDetailsTable.AddCompleteRow(detailRow);
         session.SaveDataTable(ppDetailsTable, "participant_details", UXFDataType.ParticipantDetails);
 
+        // Tell ConnectedSpaces which settings this run uses (recorded in its event log).
+        var status = config.ToDictionary();
+        status["event"] = "session_started";
+        status["ppid"] = session.ppid;
+        status["route_order"] = string.Join(",", routeSequence);
+        ConnectedSpacesBridge.Emit("task_status", status);
+
         NextTrialScene();
         StartPlayer();
     }
@@ -92,8 +102,35 @@ public class GenerateSession : MonoBehaviour
     }
 
 
+    /// <summary>Use the route configuration from the settings file where it is valid.</summary>
+    void ApplyRouteConfig(SilctonSettings.Resolved cfg)
+    {
+        if (cfg.mainRoutes != null && ScenesInBuild(cfg.mainRoutes, "main_routes", cfg)) main_routes = cfg.mainRoutes;
+        if (cfg.connectingRoutes != null && ScenesInBuild(cfg.connectingRoutes, "connecting_routes", cfg)) connecting_route = cfg.connectingRoutes;
+        if (cfg.pointingScene != null && ScenesInBuild(new List<string> { cfg.pointingScene }, "pointing_scene", cfg)) pointing_scene = cfg.pointingScene;
+        if (cfg.randomizeMainRoutes.HasValue) randomize_main_routes = cfg.randomizeMainRoutes.Value;
+        if (cfg.randomizeConnectingRoutes.HasValue) randomize_connecting_routes = cfg.randomizeConnectingRoutes.Value;
+    }
+
+    static bool ScenesInBuild(List<string> scenes, string key, SilctonSettings.Resolved cfg)
+    {
+        foreach (string s in scenes)
+        {
+            if (!Application.CanStreamedLevelBeLoaded(s))
+            {
+                string warning = $"settings file {key}: scene '{s}' is not in the build; using the Inspector value";
+                cfg.warnings.Add(warning);
+                Debug.LogWarning("[SilctonSettings] " + warning);
+                return false;
+            }
+        }
+        return true;
+    }
+
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (config != null) config.ApplyToPlayer(player);
         AddPlayerTracking();
         Session.instance.NextTrial.Begin();
         Debug.Log("OnSceneLoaded: " + scene.name);

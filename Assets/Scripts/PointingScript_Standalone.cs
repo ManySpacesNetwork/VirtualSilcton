@@ -100,7 +100,7 @@ public class PointingScript_Standalone : MonoBehaviour {
         facingDiamondPosition = GameObject.Find(names[facingDiamondIndex]).transform.position;
         currentPosition.y = facingDiamondPosition.y;
 
-        if (Input.GetMouseButtonDown(0)) {
+        if (ResponsePressed()) {
             targetBuildingIndicesRemaining.RemoveAt(0);
             pointingAngle = Vector3.SignedAngle((facingDiamondPosition - currentPosition), screenRay.direction, Vector3.up);
             pointingAngle_wrong = Vector3.Angle((facingDiamondPosition - currentPosition), screenRay.direction);
@@ -114,6 +114,15 @@ public class PointingScript_Standalone : MonoBehaviour {
     }
 
 
+
+    // Left click records a response. With the keyboard-only control scheme there is no
+    // mouse, so Space or Enter also records one.
+    bool ResponsePressed() {
+        if (Input.GetMouseButtonDown(0)) return true;
+        bool keyboardScheme = SilctonSettings.Current != null && SilctonSettings.Current.IsKeyboard;
+        return keyboardScheme &&
+            (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter));
+    }
 
     public static List<T> Shuffle<T>(List<T> list)
     {

@@ -53,6 +53,10 @@ public class ConnectedSpacesLauncher : MonoBehaviour
 
     void Begin()
     {
+        // Resolve researcher-set settings (launch URL > StreamingAssets JSON > defaults).
+        // Synchronous in the Editor/desktop; a web request on WebGL.
+        StartCoroutine(SilctonSettings.Load(Launch));
+
         if (Launch.HasParticipant)
         {
             HideStartupForm();
@@ -80,6 +84,7 @@ public class ConnectedSpacesLauncher : MonoBehaviour
 
     IEnumerator BeginHostedSession()
     {
+        while (!SilctonSettings.IsLoaded) yield return null;
         yield return null; // let every Start() (including UXF's) run first
 
         string experiment = ui != null && !string.IsNullOrEmpty(ui.experimentName) ? ui.experimentName : "Silcton";
