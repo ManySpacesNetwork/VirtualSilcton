@@ -4,58 +4,113 @@ A multi-site online implementation of the Virtual Silcton spatial navigation exp
 
 ## Overview
 
-Participants navigate a series of virtual routes through the Silcton environment, then complete a pointing task to assess spatial knowledge. The experiment is designed to run in a web browser without any software installation.
+Participants navigate a series of virtual routes through the Silcton environment, then complete a pointing task to assess spatial knowledge. The experiment runs in a web browser without any software installation.
 
 ### Task structure
 1. **Path-following trials** — participants walk along a sequence of routes (main and connecting) guided by directional arrows
 2. **Pointing trial** — participants indicate the direction to landmarks from memory
 
-Route order is randomized per participant. The number and identity of routes is configured per site via a JSON settings file.
+Route order is randomized per participant. The routes are configured per build in `Assets/StreamingAssets/Silcton-Settings.json`.
+
+## Launching from ConnectedSpaces (ManySpaces website)
+
+The task is launched by the ConnectedSpaces portal, which loads the WebGL build inside its `player.html` page:
+
+```
+player.html?module=<task>&participant_id=<UUID>&study_id=<id>&site_id=<id>&session_id=run-<id>&task=<task>
+```
+
+`ConnectedSpacesLauncher` reads these values from the page URL at startup. There is no startup form for participants:
+
+| Launch | Behaviour |
+|--------|-----------|
+| `participant_id` present | Session starts automatically. The UXF participant ID is the ConnectedSpaces UUID (unchanged); `study_id`, `site_id`, `session_id`, `task`, `module` are saved as participant details. |
+| WebGL, no `participant_id` | Shows "start this task from the ManySpaces study website"; nothing is recorded. |
+| WebGL, `qa=1`, no `participant_id` | Shows the UXF form (developer preview; ConnectedSpaces labels these uploads QA). |
+| Unity Editor / desktop build | Shows the UXF form for local testing. A timestamp is appended to typed participant IDs. |
+
+The build also reports to ConnectedSpaces through `window.ConnectedSpacesBridge` (`Assets/Plugins/WebGL/ConnectedSpaces.jslib`): a `task_status` event with the movement settings and route order when the session starts, and `task_complete` when it ends.
+
+### Importing the build into ConnectedSpaces
+Zip the **contents** of the WebGL build folder so `Build/` and `StreamingAssets/` are at the top level of the ZIP (ConnectedSpaces serves `StreamingAssets` from the task's root). Brotli-compressed builds are supported.
+
+## Movement settings (researcher-set)
+
+Control scheme, walking speed and turning speed are set by the researcher, never by the participant. Each value is resolved independently, highest priority first:
+
+1. **Launch-URL parameters** — `&controls=…&move_speed=…&turn_speed=…` (requires ConnectedSpaces to add them to the launch link)
+2. **`Assets/StreamingAssets/Silcton-Settings.json`** — per-build defaults; edit the file in the built `StreamingAssets/` folder and re-zip, no rebuild needed
+3. **Built-in defaults** — `mouse_keyboard`, `5`, `0.1`
+
+| Setting | Values |
+|---------|--------|
+| `controls` | `mouse_keyboard` — WASD to walk/strafe, mouse to look (default)<br>`keyboard` — Up/W and Down/S walk, Left/A and Right/D turn, no mouse; Space/Enter also answers in the pointing task |
+| `move_speed` | Walking speed in Unity units (≈ metres) per second, `0 < x ≤ 20` (default 5) |
+| `turn_speed` | `mouse_keyboard`: mouse sensitivity, degrees per unit of pointer movement, `0 < x ≤ 2` (default 0.1)<br>`keyboard`: degrees per second, `0 < x ≤ 360` (default 90) |
+
+Invalid or out-of-range values are ignored (with a warning) and the next source is used. Because `turn_speed` means different things per scheme, a file `turn_speed` is not reused if the URL switches scheme.
+
+### Where the settings are recorded
+- `session_info/settings.json` — `control_scheme`, `move_speed`, `turn_speed`, `turn_speed_units`, the source of each (`launch_url` / `settings_file` / `default`), and any warnings
+- `trial_results.csv` — `control_scheme`, `move_speed`, `turn_speed` columns on every trial
+- ConnectedSpaces event log — `task_status` event at session start
 
 ## Data collection
 
-Data is saved via HTTP POST to a remote server. Files are organized as:
+UXF sends data via HTTP POST to `https://manyspaces.psych.gatech.edu/api/live-collection/dataProxy`. Inside ConnectedSpaces, `player.html` intercepts these requests and stores the original files against the study / site / participant / run. Files are organized as:
 
 ```
-ExperimentName / SiteName / ParticipantID / [data files]
+Silcton / ParticipantID / S001 / [data files]
 ```
-
-- **Participant ID** — entered by the researcher in the startup form
-- **Site Name** — selected from a dropdown in the startup form (configured per site)
 
 ### Data files
 | File | Contents |
 |------|----------|
-| `trial_results.csv` | Per-trial outcome data |
-| `player_N.csv` | Frame-by-frame position and rotation for each route trial |
-| `player_4_pointing.csv` | Pointing responses |
+| `trial_results.csv` | Per-trial outcome data, including the movement settings |
+| `trackers/player_N_movement_T00X.csv` | Frame-by-frame position and rotation for each route trial |
+| `trackers/player_N_angles_T00X.csv` | Pointing responses (pointing trial) |
+| `participant_details.csv` | Participant ID and ConnectedSpaces study / site / session |
 | `session_info/` | Session log, settings, participant details |
 
 ## Setup
 
 ### Requirements
-- Unity 2022.3 LTS
-- UXF (Unity Experiment Framework) — included in project
+- Unity 2022.3 LTS (project: 2022.3.62f3)
+- UXF (Unity Experiment Framework) 2.4.5 — included in project
+- Git LFS (images, models, audio and fonts are stored in LFS; see `.gitattributes`)
 
-### Adding a new site
-1. Copy an existing settings file in `Assets/StreamingAssets/` (e.g. `Silcton-Settings.json`)
-2. Set `experiment_location` to your site name (this becomes the folder name on the server)
-3. Add your site name to the **Site Name** dropdown in the UXF UI Controller (Inspector)
-4. Rebuild
+### Configuring a build
+Edit `Assets/StreamingAssets/Silcton-Settings.json` (or the copy in a built `StreamingAssets/` folder):
+
+```json
+{
+    "main_routes": ["Silcton_A_Arrows_Standalone", "Silcton_B_Arrows_Standalone"],
+    "connecting_routes": ["Silcton_C1_Arrows_Standalone", "Silcton_C2_Arrows_Standalone"],
+    "pointing_scene": "Silcton_Pointing_Standalone",
+    "randomize_main_routes": true,
+    "randomize_connecting_routes": true,
+    "controls": "mouse_keyboard",
+    "move_speed": 5,
+    "turn_speed": 0.1
+}
+```
+
+Route scenes must be in Build Settings; unknown scene names fall back to the values on `GenerateSession` in the Inspector. Sites are identified by ConnectedSpaces (`site_id`), not by the build.
 
 ### Building
 1. Open **Build Settings** → select **WebGL**
-2. In **Player Settings → Resolution and Presentation**, select the **ManySpaces** WebGL template
-3. Build to your deployment folder
-4. Serve over HTTPS (required for fullscreen and microphone/sensor APIs)
+2. In **Player Settings → Resolution and Presentation**, select the **ManySpaces** WebGL template (used only when the build is hosted on its own; ConnectedSpaces uses its own page)
+3. Build, then zip the build folder contents for ConnectedSpaces (see above)
 
 ### Local testing
-Serve the build folder over a local HTTP server — do not open `index.html` directly from the file system (browsers block WebGL and StreamingAssets requests on `file://`):
+- **In ConnectedSpaces:** import the ZIP in the Task Library, add Silcton to a study, and start it for a test participant. Check the "Local UXF uploads" counter.
+- **In the Editor:** press Play in `Silcton_A_Arrows_Standalone`; the UXF form appears.
+- **Stand-alone WebGL:** serve the build folder over HTTP (browsers block WebGL on `file://`) and add `?participant_id=test&controls=keyboard` etc. to the URL. **Outside ConnectedSpaces nothing intercepts the uploads: they go to the real `dataProxy` endpoint** (or fail on CORS), so prefer ConnectedSpaces for test runs.
 
 ```bash
 # from the build output folder
 python -m http.server 8000
-# then open http://localhost:8000
+# then open http://localhost:8000/?participant_id=test-001
 ```
 
 ## Project structure
@@ -63,14 +118,22 @@ python -m http.server 8000
 ```
 Assets/
 ├── Scripts/
-│   ├── GenerateSession.cs       # Builds UXF trial structure, manages scene sequencing
-│   ├── NextTrial_PathArrows.cs  # End-of-route trigger → ends current trial
-│   ├── PointingTracker.cs       # Records pointing responses
-│   └── FullscreenPrompt.cs      # WebGL fullscreen handling
-├── StreamingAssets/             # Per-site JSON settings files
+│   ├── ConnectedSpacesLauncher.cs  # Reads the launch URL, starts the UXF session
+│   ├── ConnectedSpacesBridge.cs    # Events to the ConnectedSpaces page
+│   ├── SilctonSettings.cs          # Researcher-set movement + route settings
+│   ├── GenerateSession.cs          # Builds UXF trial structure, manages scene sequencing
+│   ├── NextTrial_PathArrows.cs     # End-of-route trigger → ends current trial
+│   ├── PointingScript_Standalone.cs # Pointing task
+│   └── PointingTracker.cs          # Records pointing responses
+├── Standard Assets/Characters/FirstPersonCharacter/Scripts/
+│   └── FirstPersonController.cs    # Movement (mouse_keyboard / keyboard schemes)
+├── Plugins/WebGL/
+│   └── ConnectedSpaces.jslib       # Unity → window.ConnectedSpacesBridge
+├── StreamingAssets/
+│   └── Silcton-Settings.json       # Per-build settings
 ├── WebGLTemplates/
-│   └── ManySpaces/              # Custom WebGL template (canvas fills viewport)
-└── UXF/                         # Unity Experiment Framework
+│   └── ManySpaces/                 # Custom WebGL template (stand-alone hosting)
+└── UXF/                            # Unity Experiment Framework
 ```
 
 ## Contact
