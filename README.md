@@ -20,14 +20,19 @@ The task is launched by the ConnectedSpaces portal, which loads the WebGL build 
 player.html?module=<task>&participant_id=<UUID>&study_id=<id>&site_id=<id>&session_id=run-<id>&task=<task>
 ```
 
-`ConnectedSpacesLauncher` reads these values from the page URL at startup. There is no startup form for participants:
+`ConnectedSpacesLauncher` reads these values from the page URL at startup. Nothing is typed in Unity: the UXF startup form is never shown. Instead a splash screen confirms
 
-| Launch | Behaviour |
+- the program name and version
+- whether the task was launched from the ManySpaces study website, or **TESTING**
+- the participant ID and site
+- the control scheme (with key/mouse instructions) and movement speeds
+
+and the participant clicks **Start** (or presses Enter/Space).
+
+| Launch | Participant ID used by UXF |
 |--------|-----------|
-| `participant_id` present | Session starts automatically. The UXF participant ID is the ConnectedSpaces UUID (unchanged); `study_id`, `site_id`, `session_id`, `task`, `module` are saved as participant details. |
-| WebGL, no `participant_id` | Shows "start this task from the ManySpaces study website"; nothing is recorded. |
-| WebGL, `qa=1`, no `participant_id` | Shows the UXF form (developer preview; ConnectedSpaces labels these uploads QA). |
-| Unity Editor / desktop build | Shows the UXF form for local testing. A timestamp is appended to typed participant IDs. |
+| `participant_id` present | The ConnectedSpaces UUID, unchanged. `study_id`, `site_id`, `session_id`, `task`, `module` are saved as participant details. Missing study/site/session values are listed on the splash screen. |
+| No `participant_id` (Unity Editor, local builds, ConnectedSpaces QA preview) | `TESTING_<timestamp>`; the splash screen says TESTING and `launch_source` is `testing` in participant details. |
 
 The build also reports to ConnectedSpaces through `window.ConnectedSpacesBridge` (`Assets/Plugins/WebGL/ConnectedSpaces.jslib`): a `task_status` event with the movement settings and route order when the session starts, and `task_complete` when it ends.
 
@@ -104,7 +109,7 @@ Route scenes must be in Build Settings; unknown scene names fall back to the val
 
 ### Local testing
 - **In ConnectedSpaces:** import the ZIP in the Task Library, add Silcton to a study, and start it for a test participant. Check the "Local UXF uploads" counter.
-- **In the Editor:** press Play in `Silcton_A_Arrows_Standalone`; the UXF form appears.
+- **In the Editor:** open `Silcton_A_Arrows_Standalone` (the first scene in Build Settings; it holds the UXF rig) and press Play. The splash screen shows TESTING.
 - **Stand-alone WebGL:** serve the build folder over HTTP (browsers block WebGL on `file://`) and add `?participant_id=test&controls=keyboard` etc. to the URL. **Outside ConnectedSpaces nothing intercepts the uploads: they go to the real `dataProxy` endpoint** (or fail on CORS), so prefer ConnectedSpaces for test runs.
 
 ```bash
@@ -118,7 +123,7 @@ python -m http.server 8000
 ```
 Assets/
 ├── Scripts/
-│   ├── ConnectedSpacesLauncher.cs  # Reads the launch URL, starts the UXF session
+│   ├── ConnectedSpacesLauncher.cs  # Reads the launch URL, splash screen, starts the UXF session
 │   ├── ConnectedSpacesBridge.cs    # Events to the ConnectedSpaces page
 │   ├── SilctonSettings.cs          # Researcher-set movement + route settings
 │   ├── GenerateSession.cs          # Builds UXF trial structure, manages scene sequencing

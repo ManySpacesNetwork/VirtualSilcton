@@ -7,31 +7,37 @@ using UXF;
 using UXF.UI;
 
 /// <summary>
-/// Starts the UXF session from the ConnectedSpaces (ManySpaces website) launch URL
-/// instead of the UXF startup form.
+/// Replaces the UXF startup form with a Silcton splash screen. Participant and site details come
+/// from the ConnectedSpaces (ManySpaces website) launch URL; nothing is typed in Unity.
 ///
 /// ConnectedSpaces opens
 ///   player.html?module=..&amp;participant_id=..&amp;study_id=..&amp;site_id=..&amp;session_id=..&amp;task=..
 /// and loads this WebGL build inside that page, so Application.absoluteURL carries those values.
 ///
-///   participant_id present               -> hide the UXF form and begin the session automatically.
-///   no participant_id, WebGL build       -> hide the form and tell the participant to launch from
-///                                           ConnectedSpaces (qa=1 keeps the form for developer previews).
-///   no participant_id, Editor or desktop -> keep the UXF form for local testing.
+/// The splash screen shows the program name, whether the launch came from ConnectedSpaces,
+/// the participant ID and site, and the control scheme, and waits for Start (button, Enter or Space).
+///
+///   participant_id present -> the UXF session uses the ConnectedSpaces UUID as the participant ID.
+///   no participant_id      -> TESTING: participant ID "TESTING_&lt;timestamp&gt;" (Editor, local builds,
+///                             ConnectedSpaces QA preview).
 ///
 /// Created automatically after the first scene loads; no scene setup is needed.
 /// </summary>
 public class ConnectedSpacesLauncher : MonoBehaviour
 {
-    /// <summary>Launch parameters parsed from the page URL (never null once the first scene has loaded).</summary>
+    public const string TestingPrefix = "TESTING";
+
+    /// <summary>Launch parameters parsed from the page URL.</summary>
     public static LaunchInfo Launch { get; private set; } = LaunchInfo.FromUrl(string.Empty);
 
-    /// <summary>True when the session was started by ConnectedSpaces with a participant ID.</summary>
+    /// <summary>True when ConnectedSpaces launched the task with a participant ID.</summary>
     public static bool IsHostedLaunch => Launch.HasParticipant;
 
     Session session;
     UIController ui;
-    bool showLaunchMessage;
+    bool showSplash;
+    bool started;
+    List<string> launchProblems = new List<string>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
@@ -53,28 +59,30 @@ public class ConnectedSpacesLauncher : MonoBehaviour
 
     void Begin()
     {
-        // Resolve researcher-set settings (launch URL > StreamingAssets JSON > defaults).
-        // Synchronous in the Editor/desktop; a web request on WebGL.
-        StartCoroutine(SilctonSettings.Load(Launch));
+        HideUxfForm();
 
-        if (Launch.HasParticipant)
+        if (IsHostedLaunch)
         {
-            HideStartupForm();
-            StartCoroutine(BeginHostedSession());
-        }
-        else if (Application.platform == RuntimePlatform.WebGLPlayer && !Launch.IsQa)
-        {
-            HideStartupForm();
-            showLaunchMessage = true;
-            Debug.LogWarning("[ConnectedSpaces] No participant_id in the launch URL; not starting a session.");
+            if (Launch.SiteId == null) launchProblems.Add("No site in the launch link.");
+            if (Launch.StudyId == null) launchProblems.Add("No study in the launch link.");
+            if (Launch.SessionId == null) launchProblems.Add("No session in the launch link.");
+            if (Launch.SafeParticipantId != Launch.ParticipantId)
+                launchProblems.Add("Participant ID contains unusual characters; saved as " + Launch.SafeParticipantId + ".");
+            Debug.Log($"[ConnectedSpaces] Launch: participant {Launch.ParticipantId}, study {Launch.StudyId}, " +
+                      $"site {Launch.SiteId}, session {Launch.SessionId}.");
         }
         else
         {
-            Debug.Log("[ConnectedSpaces] No participant_id in the launch URL; using the UXF startup form.");
+            Debug.Log("[ConnectedSpaces] No participant_id in the launch URL: TESTING mode.");
         }
+
+        // Researcher-set settings (launch URL > StreamingAssets JSON > defaults).
+        // Synchronous in the Editor/desktop; a web request on WebGL.
+        StartCoroutine(SilctonSettings.Load(Launch));
+        StartCoroutine(ShowSplashWhenReady());
     }
 
-    void HideStartupForm()
+    void HideUxfForm()
     {
         if (ui == null) return;
         ui.startupMode = StartupMode.Manual;
@@ -82,44 +90,150 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         if (canvas != null) canvas.enabled = false;
     }
 
-    IEnumerator BeginHostedSession()
+    IEnumerator ShowSplashWhenReady()
     {
         while (!SilctonSettings.IsLoaded) yield return null;
         yield return null; // let every Start() (including UXF's) run first
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        showSplash = true;
+    }
+
+    void StartSession()
+    {
+        if (started) return;
+        started = true;
+        showSplash = false;
 
         string experiment = ui != null && !string.IsNullOrEmpty(ui.experimentName) ? ui.experimentName : "Silcton";
+        string ppid;
+        var details = new Dictionary<string, object>();
 
-        var details = new Dictionary<string, object>
+        if (IsHostedLaunch)
         {
-            { "launch_source", "connectedspaces" },
-            { "participant_id", Launch.ParticipantId },
-            { "study_id", Launch.StudyId },
-            { "site_id", Launch.SiteId },
-            { "session_id", Launch.SessionId },
-            { "task", Launch.Task },
-            { "module", Launch.Module },
-        };
+            ppid = Launch.SafeParticipantId;
+            details["launch_source"] = "connectedspaces";
+        }
+        else
+        {
+            ppid = $"{TestingPrefix}_{DateTime.Now:yyyy-MM-dd-HH-mm-ss}";
+            details["launch_source"] = "testing";
+        }
+        details["participant_id"] = Launch.ParticipantId ?? string.Empty;
+        details["study_id"] = Launch.StudyId ?? string.Empty;
+        details["site_id"] = Launch.SiteId ?? string.Empty;
+        details["session_id"] = Launch.SessionId ?? string.Empty;
+        details["task"] = Launch.Task ?? string.Empty;
+        details["module"] = Launch.Module ?? string.Empty;
+        details["launch_problems"] = string.Join(" | ", launchProblems);
 
-        Debug.Log($"[ConnectedSpaces] Starting session for participant {Launch.ParticipantId} " +
-                  $"(study {Launch.StudyId}, site {Launch.SiteId}, session {Launch.SessionId}).");
-        session.Begin(experiment, Launch.SafeParticipantId, 1, details);
+        Debug.Log($"[ConnectedSpaces] Starting session {experiment}/{ppid}.");
+        session.Begin(experiment, ppid, 1, details);
     }
+
+    // ------------------------------------------------------------------ splash screen
+
+    GUIStyle titleStyle, subtitleStyle, okStyle, warnStyle, labelStyle, valueStyle, noteStyle, buttonStyle;
+    const float DesignHeight = 900f;
+    static readonly Color Background = new Color(0.137f, 0.122f, 0.125f, 1f); // #231F20, as the WebGL template
+    static readonly Color Ok = new Color(0.45f, 0.78f, 0.62f);
+    static readonly Color Warn = new Color(1f, 0.74f, 0.35f);
+    static readonly Color Muted = new Color(0.72f, 0.72f, 0.72f);
 
     void OnGUI()
     {
-        if (!showLaunchMessage) return;
-        var style = new GUIStyle(GUI.skin.box)
+        if (!showSplash) return;
+
+        Event e = Event.current;
+        if (e.type == EventType.KeyDown &&
+            (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.Space))
         {
-            fontSize = 22,
-            wordWrap = true,
-            alignment = TextAnchor.MiddleCenter,
-            padding = new RectOffset(24, 24, 24, 24),
-        };
-        float w = Mathf.Min(720f, Screen.width - 40f);
-        float h = 200f;
-        GUI.Box(new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h),
-            "This task must be started from the ManySpaces study website.\n\n" +
-            "Please return to your study page and launch Silcton from there.", style);
+            e.Use();
+            StartSession();
+            return;
+        }
+
+        BuildStyles();
+
+        float scale = Mathf.Clamp(Screen.height / DesignHeight, 0.6f, 2.5f);
+        GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
+        float w = Screen.width / scale, h = Screen.height / scale;
+
+        Color previous = GUI.color;
+        GUI.color = Background;
+        GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
+        GUI.color = previous;
+
+        float panelW = Mathf.Min(760f, w - 40f);
+        GUILayout.BeginArea(new Rect((w - panelW) / 2f, Mathf.Max(20f, h * 0.12f), panelW, h - 40f));
+
+        GUILayout.Label(Application.productName, titleStyle);
+        GUILayout.Label($"ManySpaces · version {Application.version}", subtitleStyle);
+        GUILayout.Space(28);
+
+        if (IsHostedLaunch) GUILayout.Label("Launched from the ManySpaces study website", okStyle);
+        else GUILayout.Label("TESTING — not launched from the ManySpaces study website.\nData will be saved under a TESTING participant ID.", warnStyle);
+        GUILayout.Space(18);
+
+        Row("Participant ID", IsHostedLaunch ? Launch.ParticipantId : TestingPrefix);
+        Row("Site", Launch.SiteId ?? (IsHostedLaunch ? "(not provided)" : "—"));
+        GUILayout.Space(18);
+
+        SilctonSettings.Resolved s = SilctonSettings.Current;
+        if (s.IsKeyboard)
+        {
+            Row("Controls", "Keyboard only");
+            GUILayout.Label("Up arrow or W: walk forward    Down arrow or S: walk back\n" +
+                            "Left / Right arrows or A / D: turn", noteStyle);
+        }
+        else
+        {
+            Row("Controls", "Mouse and keyboard");
+            GUILayout.Label("W A S D: walk    Mouse: look around", noteStyle);
+        }
+        GUILayout.Label($"Walking speed {s.moveSpeed:0.##}    Turning speed {s.turnSpeed:0.###} " +
+                        (s.IsKeyboard ? "°/s" : "(mouse sensitivity)"), noteStyle);
+
+        foreach (string problem in launchProblems) GUILayout.Label(problem, warnStyle);
+
+        GUILayout.Space(30);
+        GUILayout.BeginHorizontal();
+        GUILayout.FlexibleSpace();
+        if (GUILayout.Button("Start", buttonStyle, GUILayout.Width(220), GUILayout.Height(56))) StartSession();
+        GUILayout.FlexibleSpace();
+        GUILayout.EndHorizontal();
+        GUILayout.Label("or press Enter", subtitleStyle);
+
+        GUILayout.EndArea();
+        GUI.matrix = Matrix4x4.identity;
+    }
+
+    void Row(string label, string value)
+    {
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(label, labelStyle, GUILayout.Width(190));
+        GUILayout.Label(value, valueStyle);
+        GUILayout.EndHorizontal();
+    }
+
+    void BuildStyles()
+    {
+        if (titleStyle != null) return;
+        GUIStyle Label(int size, Color color, FontStyle font = FontStyle.Normal, TextAnchor anchor = TextAnchor.MiddleLeft)
+        {
+            var st = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = font, alignment = anchor, wordWrap = true };
+            st.normal.textColor = color;
+            return st;
+        }
+        titleStyle = Label(44, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+        subtitleStyle = Label(16, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
+        okStyle = Label(20, Ok, FontStyle.Bold, TextAnchor.MiddleCenter);
+        warnStyle = Label(20, Warn, FontStyle.Bold, TextAnchor.MiddleCenter);
+        labelStyle = Label(22, Muted);
+        valueStyle = Label(22, Color.white, FontStyle.Bold);
+        noteStyle = Label(18, Muted);
+        noteStyle.padding.left = 190;
+        buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 24, fontStyle = FontStyle.Bold };
     }
 }
 

@@ -51,15 +51,9 @@ public class GenerateSession : MonoBehaviour
         routeSequence.Add(pointing_scene);
         Block pointing = session.CreateBlock(1);
 
-        // Launched from ConnectedSpaces: keep the participant UUID exactly as given, so
-        // UXF data and ConnectedSpaces records match (each run has its own session_id).
-        // Started from the UXF form (Editor / QA preview): append a timestamp so the same
-        // typed ID entered twice (re-run, typo correction, two sites) is still unique.
-        if (!ConnectedSpacesLauncher.IsHostedLaunch)
-        {
-            string timestamp = DateTime.Now.ToString("yyyy-MM-dd-HH-mm-ss");
-            session.ppid = $"{session.ppid}_{timestamp}";
-        }
+        // The participant ID is set by ConnectedSpacesLauncher: the ConnectedSpaces UUID
+        // unchanged (each run has its own session_id), or TESTING_<timestamp> when the task
+        // was not launched from ConnectedSpaces.
         Debug.Log(session.ppid);
 
         // Save participant details immediately (including ppid) so they're on
