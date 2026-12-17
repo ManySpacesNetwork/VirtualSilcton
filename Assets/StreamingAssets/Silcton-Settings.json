@@ -7,5 +7,7 @@
 
     "controls": "mouse_keyboard",
     "move_speed": 5,
-    "turn_speed": 0.1
+    "turn_speed": 0.1,
+
+    "language": "en"
 }

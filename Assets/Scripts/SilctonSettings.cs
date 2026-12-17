@@ -16,6 +16,8 @@ using ControlScheme = FirstPersonController.ControlScheme;
 ///   2. StreamingAssets/Silcton-Settings.json  (per-build defaults; also route configuration)
 ///   3. built-in defaults            mouse_keyboard, 5, 0.1 (mouse) / 90 (keyboard)
 ///
+///   language    language code (en, es, pt-BR, ...): launch URL lang, else the file's language, else en.
+///               Text comes from StreamingAssets/Silcton-Strings/&lt;language&gt;.json (see SilctonStrings).
 ///   controls    "mouse_keyboard" (WASD + mouse look) or "keyboard" (arrows/WASD walk and turn, no mouse)
 ///   move_speed  walking speed, Unity units (~metres) per second, 0 &lt; x &lt;= 20
 ///   turn_speed  mouse_keyboard: mouse sensitivity, degrees per unit of pointer movement, 0 &lt; x &lt;= 2
@@ -52,6 +54,8 @@ public static class SilctonSettings
         public string controlsSource = SourceDefault;
         public string moveSpeedSource = SourceDefault;
         public string turnSpeedSource = SourceDefault;
+        public string language = SilctonStrings.DefaultLanguage;
+        public string languageSource = SourceDefault;
 
         // Route configuration from the settings file. Null = keep the Inspector values.
         public List<string> mainRoutes;
@@ -79,6 +83,8 @@ public static class SilctonSettings
                 { "control_scheme_source", controlsSource },
                 { "move_speed_source", moveSpeedSource },
                 { "turn_speed_source", turnSpeedSource },
+                { "language", language },
+                { "language_source", languageSource },
                 { "settings_file_loaded", settingsFileLoaded },
                 { "settings_warnings", string.Join(" | ", warnings) },
             };
@@ -88,7 +94,7 @@ public static class SilctonSettings
         public void ApplyToSession(Session session)
         {
             foreach (var kvp in ToDictionary()) session.settings.SetValue(kvp.Key, kvp.Value);
-            foreach (string key in new[] { "control_scheme", "move_speed", "turn_speed" })
+            foreach (string key in new[] { "control_scheme", "move_speed", "turn_speed", "language" })
                 if (!session.settingsToLog.Contains(key)) session.settingsToLog.Add(key);
         }
 
@@ -112,7 +118,7 @@ public static class SilctonSettings
         public override string ToString()
         {
             return $"controls={ControlsName} ({controlsSource}), move_speed={moveSpeed} ({moveSpeedSource}), " +
-                   $"turn_speed={turnSpeed} {TurnSpeedUnits} ({turnSpeedSource})";
+                   $"turn_speed={turnSpeed} {TurnSpeedUnits} ({turnSpeedSource}), language={language} ({languageSource})";
         }
     }
 
@@ -187,6 +193,12 @@ public static class SilctonSettings
             r.randomizeConnectingRoutes = GetBool(json, "randomize_connecting_routes", r);
         }
 
+        // ---- Language ----
+        string fileLang = ParseLanguage(Raw(json, "language"), SourceFile, r);
+        string urlLang = ParseLanguage(launch?.Get("lang") ?? launch?.Get("language"), SourceUrl, r);
+        if (urlLang != null) { r.language = urlLang; r.languageSource = SourceUrl; }
+        else if (fileLang != null) { r.language = fileLang; r.languageSource = SourceFile; }
+
         // ---- Control scheme ----
         ControlScheme? fileControls = ParseControls(Raw(json, "controls"), SourceFile, r);
         ControlScheme? urlControls = ParseControls(launch?.Get("controls"), SourceUrl, r);
@@ -248,6 +260,16 @@ public static class SilctonSettings
                 r.warnings.Add($"{source} controls '{raw}' not recognised (use mouse_keyboard or keyboard); ignored");
                 return null;
         }
+    }
+
+    /// <summary>Language code such as en, es, pt-BR or zh-Hans; also the strings file name.</summary>
+    static string ParseLanguage(object raw, string source, Resolved r)
+    {
+        if (raw == null) return null;
+        string s = raw.ToString().Trim().Replace('_', '-');
+        if (System.Text.RegularExpressions.Regex.IsMatch(s, "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")) return s;
+        r.warnings.Add($"{source} language '{raw}' is not a language code (e.g. en, es, pt-BR); ignored");
+        return null;
     }
 
     static float? ParseFloat(object raw, string key, string source, float max, Resolved r)

@@ -30,6 +30,7 @@ public class GenerateSession : MonoBehaviour
         config = SilctonSettings.GetOrResolveNow(ConnectedSpacesLauncher.Launch);
         ApplyRouteConfig(config);
         config.ApplyToSession(session);
+        SilctonStrings.ApplyToSession(session);
 
         var main   = main_routes;
         var conn   = connecting_route;
@@ -124,6 +125,7 @@ public class GenerateSession : MonoBehaviour
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (config != null) config.ApplyToPlayer(player);
+        SilctonStrings.TranslateLoadedText();
         AddPlayerTracking();
         Session.instance.NextTrial.Begin();
         Debug.Log("OnSceneLoaded: " + scene.name);
@@ -167,6 +169,7 @@ public class GenerateSession : MonoBehaviour
         });
 
         Instantiate(endUI);
+        SilctonStrings.TranslateLoadedText();
         #if UNITY_STANDALONE
         Application.Quit();
         #endif

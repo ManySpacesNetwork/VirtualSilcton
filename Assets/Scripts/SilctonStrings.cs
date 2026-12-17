@@ -1,0 +1,228 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Networking;
+using UXF;
+
+/// <summary>
+/// Participant-facing text in the chosen language: building names (signs and pointing task),
+/// on-screen messages and the participant parts of the splash screen.
+///
+/// The language is SilctonSettings.Current.language (launch URL lang, else the settings file's
+/// language, else en). Text comes from StreamingAssets/Silcton-Strings/&lt;language&gt;.json, which
+/// can be edited in a finished build without rebuilding:
+///
+///   {
+///     "language_name": "Español",
+///     "buildings": { "batty_house": "Casa Batty", ... },
+///     "point_to": "Señala {0}",
+///     ...
+///   }
+///
+/// Any key missing from the file falls back to English (and is listed in the session's
+/// strings_warnings). Building IDs never change, so data are comparable across languages.
+/// </summary>
+public static class SilctonStrings
+{
+    public const string DefaultLanguage = "en";
+    public const string FolderName = "Silcton-Strings";
+
+    /// <summary>Building IDs in pointing-task order (targetBuildingIndex 0-7 in the data).</summary>
+    public static readonly string[] BuildingIds =
+    {
+        "batty_house", "lynch_station", "harris_hall", "harvey_house",
+        "golledge_hall", "snow_church", "sauer_center", "tobler_museum",
+    };
+
+    /// <summary>Built-in English. Also the source text matched in scenes and prefabs.</summary>
+    public static readonly Dictionary<string, string> English = new Dictionary<string, string>
+    {
+        { "building.batty_house", "Batty House" },
+        { "building.lynch_station", "Lynch Station" },
+        { "building.harris_hall", "Harris Hall" },
+        { "building.harvey_house", "Harvey House" },
+        { "building.golledge_hall", "Golledge Hall" },
+        { "building.snow_church", "Snow Church" },
+        { "building.sauer_center", "Sauer Center" },
+        { "building.tobler_museum", "Tobler Museum" },
+
+        { "point_to", "Point to {0}" },
+        { "loading", "Please wait, loading..." },
+        { "trial_complete", "You have completed this trial. \nYou will now move to the next route." },
+        { "return_to_start", "You have reached the end of the path. \n\nPlease now return to the start." },
+        { "experiment_complete", "Experiment Complete!\n\nPlease press the \"esc\" key and click \nexit experiment." },
+
+        { "splash_controls", "Controls" },
+        { "controls_keyboard", "Keyboard only" },
+        { "controls_keyboard_help", "Up arrow or W: walk forward    Down arrow or S: walk back\nLeft / Right arrows or A / D: turn" },
+        { "controls_mouse_keyboard", "Mouse and keyboard" },
+        { "controls_mouse_keyboard_help", "W A S D: walk    Mouse: look around" },
+        { "splash_start", "Start" },
+        { "splash_press_enter", "or press Enter" },
+    };
+
+    // Scene/prefab text that is replaced wherever it appears (matched on its English wording).
+    static readonly string[] SceneTextKeys = { "loading", "trial_complete", "return_to_start", "experiment_complete" };
+
+    static Dictionary<string, string> table = new Dictionary<string, string>(English);
+
+    public static string Language { get; private set; } = DefaultLanguage;
+    public static string LanguageName { get; private set; } = "English";
+    public static bool IsLoaded { get; private set; }
+    public static bool FileLoaded { get; private set; }
+    public static readonly List<string> Warnings = new List<string>();
+
+    /// <summary>Raised whenever the text changes (signs refresh themselves).</summary>
+    public static event Action Changed;
+
+    public static string Get(string key)
+    {
+        if (table.TryGetValue(key, out string s)) return s;
+        return English.TryGetValue(key, out s) ? s : key;
+    }
+
+    public static string Format(string key, params object[] args)
+    {
+        string pattern = Get(key);
+        try { return string.Format(pattern, args); }
+        catch (FormatException) { return string.Format(English[key], args); }
+    }
+
+    public static string BuildingName(string buildingId) => Get("building." + buildingId);
+
+    public static string BuildingName(int index) =>
+        index >= 0 && index < BuildingIds.Length ? BuildingName(BuildingIds[index]) : "?";
+
+    /// <summary>Loads the strings file for a language. Synchronous except on WebGL.</summary>
+    public static IEnumerator Load(string language)
+    {
+        language = string.IsNullOrEmpty(language) ? DefaultLanguage : language;
+        string path = Application.streamingAssetsPath + "/" + FolderName + "/" + language + ".json";
+        string text = null, readError = null;
+
+        if (path.Contains("://"))
+        {
+            using (UnityWebRequest request = UnityWebRequest.Get(path))
+            {
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success) text = request.downloadHandler.text;
+                else readError = $"could not download {path}: {request.error}";
+            }
+        }
+        else if (File.Exists(path))
+        {
+            try { text = File.ReadAllText(path); }
+            catch (Exception e) { readError = $"could not read {path}: {e.Message}"; }
+        }
+        else readError = $"{path} not found";
+
+        Apply(language, text, readError);
+    }
+
+    /// <summary>Sets the language from strings-file text (null = file unavailable).</summary>
+    public static void Apply(string language, string jsonText, string readError = null, bool log = true)
+    {
+        Warnings.Clear();
+        table = new Dictionary<string, string>(English);
+        Language = string.IsNullOrEmpty(language) ? DefaultLanguage : language;
+        LanguageName = Language == DefaultLanguage ? "English" : Language;
+        FileLoaded = false;
+
+        Dictionary<string, object> json = null;
+        if (jsonText != null)
+        {
+            try { json = MiniJSON.Json.Deserialize(jsonText) as Dictionary<string, object>; }
+            catch (Exception) { json = null; }
+            if (json == null) Warnings.Add($"{FolderName}/{Language}.json is not a valid JSON object; using English");
+        }
+        else if (Language != DefaultLanguage)
+            Warnings.Add($"strings file {readError}; using English");
+
+        if (json != null)
+        {
+            FileLoaded = true;
+            var found = new HashSet<string>();
+            foreach (var kvp in json)
+            {
+                if (kvp.Key == "language_name") { if (kvp.Value is string n && n.Trim().Length > 0) LanguageName = n.Trim(); continue; }
+                if (kvp.Key.StartsWith("_")) continue; // comments, e.g. "_note"
+                if (kvp.Key == "buildings" && kvp.Value is Dictionary<string, object> buildings)
+                {
+                    foreach (var b in buildings) Set("building." + b.Key, b.Value, found);
+                    continue;
+                }
+                Set(kvp.Key, kvp.Value, found);
+            }
+
+            var missing = new List<string>();
+            foreach (string key in English.Keys) if (!found.Contains(key)) missing.Add(key);
+            if (missing.Count > 0 && Language != DefaultLanguage)
+                Warnings.Add($"{Language}.json has no text for {string.Join(", ", missing)}; using English for those");
+
+            if (table.TryGetValue("point_to", out string pointTo) && !pointTo.Contains("{0}"))
+            {
+                Warnings.Add($"{Language}.json point_to must contain {{0}} where the building name goes; using English");
+                table["point_to"] = English["point_to"];
+            }
+        }
+
+        IsLoaded = true;
+        if (log)
+        {
+            foreach (string w in Warnings) Debug.LogWarning("[SilctonStrings] " + w);
+            Debug.Log($"[SilctonStrings] Language {Language} ({LanguageName}), file loaded: {FileLoaded}.");
+        }
+        Changed?.Invoke();
+    }
+
+    static void Set(string key, object value, HashSet<string> found)
+    {
+        if (!English.ContainsKey(key)) { Warnings.Add($"unknown key '{key}' ignored"); return; }
+        if (!(value is string s) || s.Trim().Length == 0) { Warnings.Add($"'{key}' is empty or not text; using English"); return; }
+        table[key] = s;
+        found.Add(key);
+    }
+
+    /// <summary>Records the language in the UXF session settings.</summary>
+    public static void ApplyToSession(Session session)
+    {
+        session.settings.SetValue("language_name", LanguageName);
+        session.settings.SetValue("strings_file_loaded", FileLoaded);
+        session.settings.SetValue("strings_warnings", string.Join(" | ", Warnings));
+    }
+
+    /// <summary>
+    /// Replaces known English messages in every loaded scene (active or not) with the chosen
+    /// language. Call after a scene loads or a UI prefab is instantiated.
+    /// </summary>
+    public static void TranslateLoadedText()
+    {
+        foreach (TMP_Text t in UnityEngine.Object.FindObjectsOfType<TMP_Text>(true))
+        {
+            if (t.GetComponent<BuildingSign>() != null) continue;
+            string translated = TranslateSourceText(t.text);
+            if (translated != null) t.text = translated;
+        }
+        foreach (UnityEngine.UI.Text t in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Text>(true))
+        {
+            string translated = TranslateSourceText(t.text);
+            if (translated != null) t.text = translated;
+        }
+    }
+
+    /// <summary>The translation of a known English message, or null if the text is not one.</summary>
+    public static string TranslateSourceText(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+        string normalized = Normalize(text);
+        foreach (string key in SceneTextKeys)
+            if (Normalize(English[key]) == normalized) return Get(key);
+        return null;
+    }
+
+    static string Normalize(string s) => Regex.Replace(s, @"\s+", " ").Trim();
+}

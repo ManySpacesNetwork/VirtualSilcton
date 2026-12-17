@@ -101,6 +101,8 @@ public class ConnectedSpacesLauncher : MonoBehaviour
     IEnumerator ShowSplashWhenReady()
     {
         while (!SilctonSettings.IsLoaded) yield return null;
+        // Participant-facing text in the researcher-set language.
+        yield return SilctonStrings.Load(SilctonSettings.Current.language);
         yield return null; // let every Start() (including UXF's) run first
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -203,27 +205,28 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         SilctonSettings.Resolved s = SilctonSettings.Current;
         if (s.IsKeyboard)
         {
-            Row("Controls", "Keyboard only");
-            GUILayout.Label("Up arrow or W: walk forward    Down arrow or S: walk back\n" +
-                            "Left / Right arrows or A / D: turn", noteStyle);
+            Row(SilctonStrings.Get("splash_controls"), SilctonStrings.Get("controls_keyboard"));
+            GUILayout.Label(SilctonStrings.Get("controls_keyboard_help"), noteStyle);
         }
         else
         {
-            Row("Controls", "Mouse and keyboard");
-            GUILayout.Label("W A S D: walk    Mouse: look around", noteStyle);
+            Row(SilctonStrings.Get("splash_controls"), SilctonStrings.Get("controls_mouse_keyboard"));
+            GUILayout.Label(SilctonStrings.Get("controls_mouse_keyboard_help"), noteStyle);
         }
         GUILayout.Label($"Walking speed {s.moveSpeed:0.##}    Turning speed {s.turnSpeed:0.###} " +
                         (s.IsKeyboard ? "°/s" : "(mouse sensitivity)"), noteStyle);
+        GUILayout.Label($"Language {SilctonStrings.LanguageName} ({SilctonStrings.Language})", noteStyle);
 
         foreach (string problem in launchProblems) GUILayout.Label(problem, warnStyle);
+        foreach (string problem in SilctonStrings.Warnings) GUILayout.Label("Text: " + problem, warnStyle);
 
         GUILayout.Space(30);
         GUILayout.BeginHorizontal();
         GUILayout.FlexibleSpace();
-        if (GUILayout.Button("Start", buttonStyle, GUILayout.Width(220), GUILayout.Height(56))) StartSession();
+        if (GUILayout.Button(SilctonStrings.Get("splash_start"), buttonStyle, GUILayout.Width(220), GUILayout.Height(56))) StartSession();
         GUILayout.FlexibleSpace();
         GUILayout.EndHorizontal();
-        GUILayout.Label("or press Enter", subtitleStyle);
+        GUILayout.Label(SilctonStrings.Get("splash_press_enter"), subtitleStyle);
 
         GUILayout.EndArea();
         GUI.matrix = Matrix4x4.identity;

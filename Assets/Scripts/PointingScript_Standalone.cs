@@ -39,14 +39,10 @@ public class PointingScript_Standalone : MonoBehaviour {
         names.Add("Sauer diamond");
         names.Add("Tobler diamond");
 
-        buildingNames.Add("Batty House");
-        buildingNames.Add("Lynch Station");
-        buildingNames.Add("Harris Hall");
-        buildingNames.Add("Harvey House");
-        buildingNames.Add("Golledge Hall");
-        buildingNames.Add("Snow Church");
-        buildingNames.Add("Sauer Center");
-        buildingNames.Add("Tobler Museum");
+        // Building names in the researcher-set language (same order as the diamonds above;
+        // the data record targetBuildingIndex, which does not depend on the language).
+        for (int i = 0; i < SilctonStrings.BuildingIds.Length; i++)
+            buildingNames.Add(SilctonStrings.BuildingName(i));
 
 
         startPointingSet(0);
@@ -88,7 +84,7 @@ public class PointingScript_Standalone : MonoBehaviour {
         if (targetBuildingIndicesRemaining.Count > 0) {
             targetBuildingIndex = targetBuildingIndicesRemaining[0];
             // show instructions
-            pointingPromptObject.GetComponentInChildren<UnityEngine.UI.Text>().text = "Point to " + buildingNames[targetBuildingIndex];
+            pointingPromptObject.GetComponentInChildren<UnityEngine.UI.Text>().text = SilctonStrings.Format("point_to", buildingNames[targetBuildingIndex]);
         }
         else {
             startPointingSet(pointingDiamondIndex + 1);

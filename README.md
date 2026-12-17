@@ -62,8 +62,32 @@ Invalid or out-of-range values are ignored (with a warning) and the next source 
 
 ### Where the settings are recorded
 - `session_info/settings.json` — `control_scheme`, `move_speed`, `turn_speed`, `turn_speed_units`, the source of each (`launch_url` / `settings_file` / `default`), and any warnings
-- `trial_results.csv` — `control_scheme`, `move_speed`, `turn_speed` columns on every trial
+- `trial_results.csv` — `control_scheme`, `move_speed`, `turn_speed`, `language` columns on every trial
 - ConnectedSpaces event log — `task_status` event at session start
+
+## Language (researcher-set)
+
+Participant-facing text can be shown in another language: the building names (on the signs and in the pointing task), the on-screen messages, and the controls and Start button on the splash screen. Experimenter details on the splash screen stay in English.
+
+**Choose the language** with `"language": "es"` in `Silcton-Settings.json`, or `&lang=es` on the launch link (the link wins). The default is `en`.
+
+**Add a language:** copy `Assets/StreamingAssets/Silcton-Strings/en.json` to `<code>.json` (e.g. `es.json`) and translate every value. In a finished build, add the file to the build's `StreamingAssets/Silcton-Strings/` folder and re-zip; no rebuild is needed.
+- Keep `{0}` in `point_to`; it is replaced by the building name (e.g. `"Señala {0}"`).
+- Don't change the keys or building IDs. The data record building *indices*, so results from different languages line up.
+- Any missing text falls back to English, and the splash screen lists what's missing.
+- Fonts: accented Latin, Greek and Cyrillic work as is. Chinese, Japanese, Korean, Arabic or Hebrew need an extra font (and right-to-left handling for Arabic and Hebrew).
+
+**Recorded** in `session_info/settings.json` (`language`, `language_source`, `language_name`, `strings_file_loaded`, `strings_warnings`) and as a `language` column in `trial_results.csv`.
+
+### Building-name signs (one-time setup in the Unity editor)
+
+The original signs are black 3D letters inside the town model, so they can't change language. They are replaced by live-text signs (`BuildingSign` component):
+
+1. Open `Silcton_A_Arrows_Standalone` and choose **Silcton → Signs → Add building signs to this scene**. Eight signs appear above the building markers, under *Translated Building Signs*.
+2. For each sign: move, rotate and size it over the original lettering, then drag the original letter objects into its **Hide Originals** list. They stay visible in the editor for lining up, and are hidden when the task runs. If the letters can't be selected separately from the building, turn on the sign's **Backing** child to cover them.
+3. Save, then choose **Silcton → Signs → Copy building signs to the other Silcton scenes**. The signs, and the originals they hide, are copied to B, C1, C2 and Pointing (all five share the same town). The report lists anything it couldn't find.
+
+Until this is done, the signs show the original English lettering; everything else is already translated.
 
 ## Data collection
 
@@ -130,7 +154,9 @@ Assets/
 ├── Scripts/
 │   ├── ConnectedSpacesLauncher.cs  # Reads the launch URL, splash screen, starts the UXF session
 │   ├── ConnectedSpacesBridge.cs    # Events to the ConnectedSpaces page
-│   ├── SilctonSettings.cs          # Researcher-set movement + route settings
+│   ├── SilctonSettings.cs          # Researcher-set movement, language + route settings
+│   ├── SilctonStrings.cs           # Participant-facing text per language
+│   ├── BuildingSign.cs             # Translatable building-name sign
 │   ├── GenerateSession.cs          # Builds UXF trial structure, manages scene sequencing
 │   ├── NextTrial_PathArrows.cs     # End-of-route trigger → ends current trial
 │   ├── PointingScript_Standalone.cs # Pointing task
@@ -140,7 +166,10 @@ Assets/
 ├── Plugins/WebGL/
 │   └── ConnectedSpaces.jslib       # Unity → window.ConnectedSpacesBridge
 ├── StreamingAssets/
-│   └── Silcton-Settings.json       # Per-build settings
+│   ├── Silcton-Settings.json       # Per-build settings
+│   └── Silcton-Strings/            # Text per language (en.json = template)
+├── Editor/
+│   └── SilctonSignTools.cs         # Silcton → Signs menu (add / copy signs)
 ├── WebGLTemplates/
 │   └── ManySpaces/                 # Custom WebGL template (stand-alone hosting)
 └── UXF/                            # Unity Experiment Framework
