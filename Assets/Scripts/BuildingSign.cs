@@ -27,6 +27,7 @@ public class BuildingSign : MonoBehaviour
     [HideInInspector] public string[] hideOriginalPaths = new string[0];
 
     TextMeshPro text;
+    TMP_FontAsset sceneFont;
 
     void OnEnable()
     {
@@ -40,7 +41,15 @@ public class BuildingSign : MonoBehaviour
 
     void Refresh()
     {
-        if (text != null) text.text = SilctonStrings.SignText(buildingId);
+        if (text == null) return;
+        if (Application.isPlaying)
+        {
+            // Chinese and Japanese need another font; the scene's font covers the other languages.
+            if (sceneFont == null) sceneFont = text.font;
+            TMP_FontAsset font = SilctonStrings.TmpFontOverride ?? sceneFont;
+            if (text.font != font) text.font = font;
+        }
+        text.text = SilctonStrings.SignText(buildingId);
     }
 
     void HideOriginals()

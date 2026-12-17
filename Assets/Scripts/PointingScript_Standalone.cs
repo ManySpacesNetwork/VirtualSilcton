@@ -84,7 +84,9 @@ public class PointingScript_Standalone : MonoBehaviour {
         if (targetBuildingIndicesRemaining.Count > 0) {
             targetBuildingIndex = targetBuildingIndicesRemaining[0];
             // show instructions
-            pointingPromptObject.GetComponentInChildren<UnityEngine.UI.Text>().text = SilctonStrings.Format("point_to", buildingNames[targetBuildingIndex]);
+            var prompt = pointingPromptObject.GetComponentInChildren<UnityEngine.UI.Text>();
+            SilctonStrings.ApplyUiFont(prompt);
+            prompt.text = SilctonStrings.Format("point_to", buildingNames[targetBuildingIndex]);
         }
         else {
             startPointingSet(pointingDiamondIndex + 1);

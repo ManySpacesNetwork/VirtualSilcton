@@ -71,7 +71,7 @@ Participant-facing text can be shown in another language: the building names (on
 
 **Building names.** The eight landmarks have names that work in any language: a made-up name, the same everywhere, plus a translated building type that matches the building ("Pami Church", "Iglesia Pami", "Pami-Kirche", "パミ教会"). The original Silcton names (Batty House, Lynch Station, …) remain the internal IDs; the data record building indices, and each session lists the names it showed. See [docs/building-names.md](docs/building-names.md) for the full table, including the originals.
 
-**Languages included:** English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Turkish, Simplified Chinese and Japanese. English is final; the other nine are drafts written with Claude, marked as such in their `_note`. Have a native speaker check each before use. Chinese and Japanese also need a font added before they display (see Fonts below).
+**Languages included:** English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Turkish, Simplified Chinese and Japanese. English is final; the other nine are drafts written with Claude, marked as such in their `_note`. Have a native speaker check each before use. 
 
 **Choose the language** with `"language": "es"` in `Silcton-Settings.json`, or `&lang=es` on the launch link (the link wins). The default is `en`. The splash screen then offers every available language as a button (or Left / Right arrows), so it can also be changed just before Start; that choice is recorded with `language_source` = `splash`.
 
@@ -80,7 +80,7 @@ Participant-facing text can be shown in another language: the building names (on
 - Sign text is shown in capitals; Turkish (and Azerbaijani) use their own rule for i → İ.
 - Don't change the keys or building IDs. The data record building *indices*, so results from different languages line up.
 - Any missing text falls back to English, and the splash screen lists what's missing.
-- Fonts: accented Latin, Greek and Cyrillic work as is. The splash screen and on-screen messages use Liberation Sans (`Assets/Resources/Fonts/SilctonUI.ttf`, SIL Open Font License) because Unity's built-in WebGL font has no Cyrillic. Chinese, Japanese, Korean, Arabic or Hebrew need an extra font (and right-to-left handling for Arabic and Hebrew); until one is added, `zh-Hans.json` and `ja.json` will not display correctly.
+- Fonts: accented Latin, Greek and Cyrillic work as is. The splash screen and on-screen messages use Liberation Sans (`Assets/Resources/Fonts/SilctonUI.ttf`, SIL Open Font License) because Unity's built-in WebGL font has no Cyrillic. Chinese and Japanese use Noto Sans SC / JP (`Assets/Resources/Fonts/`, SIL Open Font License), chosen automatically by language for the splash, messages and signs; together they add about 13 MB to the build. Korean, Arabic or Hebrew would need another font (and right-to-left handling for Arabic and Hebrew).
 
 **Recorded** in `session_info/settings.json` (`language`, `language_source`, `language_name`, `strings_file_loaded`, `strings_warnings`, `building_names`, `building_original_names`) and as a `language` column in `trial_results.csv`.
 

@@ -302,18 +302,47 @@ public static class SilctonStrings
     /// language. Call after a scene loads or a UI prefab is instantiated.
     /// </summary>
     /// <summary>
-    /// Font for on-screen UI text (splash, pointing prompt, messages): Liberation Sans, which has the
-    /// same metrics as Arial and also covers Cyrillic and Greek. Unity's built-in WebGL font does not.
+    /// Font for on-screen UI text (splash, pointing prompt, messages) in the current language:
+    /// Liberation Sans (same metrics as Arial, plus Cyrillic and Greek; Unity's built-in WebGL font
+    /// has neither), or Noto Sans SC / JP for Chinese and Japanese. All are in Resources/Fonts.
     /// </summary>
-    public static Font UiFont
+    public static Font UiFont => LoadFont(UiFontName);
+
+    /// <summary>A TextMeshPro font for the current language if the default one lacks its script, else null.</summary>
+    public static TMP_FontAsset TmpFontOverride
     {
         get
         {
-            if (uiFont == null) uiFont = Resources.Load<Font>("Fonts/SilctonUI");
-            return uiFont;
+            if (UiFontName == "SilctonUI") return null;
+            if (!tmpFonts.TryGetValue(UiFontName, out TMP_FontAsset asset))
+            {
+                Font source = LoadFont(UiFontName);
+                // Dynamic: glyphs are added to the atlas as text needs them.
+                asset = source == null ? null : TMP_FontAsset.CreateFontAsset(source, 90, 9,
+                    UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
+                tmpFonts[UiFontName] = asset;
+            }
+            return asset;
         }
     }
-    static Font uiFont;
+
+    static string UiFontName =>
+        Language.StartsWith("zh") ? "NotoSansSC" : Language.StartsWith("ja") ? "NotoSansJP" : "SilctonUI";
+
+    static Font LoadFont(string name)
+    {
+        if (!uiFonts.TryGetValue(name, out Font f)) uiFonts[name] = f = Resources.Load<Font>("Fonts/" + name);
+        return f;
+    }
+    static readonly Dictionary<string, Font> uiFonts = new Dictionary<string, Font>();
+    static readonly Dictionary<string, TMP_FontAsset> tmpFonts = new Dictionary<string, TMP_FontAsset>();
+
+    /// <summary>Puts a UI text in the current language's font (texts in another font are left alone).</summary>
+    public static void ApplyUiFont(UnityEngine.UI.Text t)
+    {
+        Font f = UiFont;
+        if (f != null && t.font != null && (IsBuiltInFont(t.font) || uiFonts.ContainsValue(t.font))) t.font = f;
+    }
 
     public static void TranslateLoadedText()
     {
@@ -321,11 +350,15 @@ public static class SilctonStrings
         {
             if (t.GetComponent<BuildingSign>() != null) continue;
             string translated = TranslateSourceText(t.text);
-            if (translated != null) t.text = translated;
+            if (translated != null)
+            {
+                t.text = translated;
+                if (TmpFontOverride != null) t.font = TmpFontOverride;
+            }
         }
         foreach (UnityEngine.UI.Text t in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Text>(true))
         {
-            if (UiFont != null && t.font != null && IsBuiltInFont(t.font)) t.font = UiFont;
+            ApplyUiFont(t);
             string translated = TranslateSourceText(t.text);
             if (translated != null) t.text = translated;
         }

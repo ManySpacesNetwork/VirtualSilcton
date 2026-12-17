@@ -171,6 +171,7 @@ public class ConnectedSpacesLauncher : MonoBehaviour
 
     // ------------------------------------------------------------------ splash screen
 
+    string styleLanguage;
     GUIStyle titleStyle, subtitleStyle, okStyle, warnStyle, labelStyle, valueStyle, noteStyle, buttonStyle, languageStyle, languageOnStyle;
     const float DesignHeight = 900f;
     static readonly Color Background = new Color(0.137f, 0.122f, 0.125f, 1f); // #231F20, as the WebGL template
@@ -286,7 +287,8 @@ public class ConnectedSpacesLauncher : MonoBehaviour
 
     void BuildStyles()
     {
-        if (titleStyle != null) return;
+        if (titleStyle != null && styleLanguage == SilctonStrings.Language) return;
+        styleLanguage = SilctonStrings.Language;
         Font uiFont = SilctonStrings.UiFont; // covers Cyrillic and Greek; null keeps Unity's font
         GUIStyle Label(int size, Color color, FontStyle font = FontStyle.Normal, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
