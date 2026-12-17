@@ -24,5 +24,9 @@
   "controls_mouse_keyboard": "Souris et clavier",
   "controls_mouse_keyboard_help": "Z Q S D (AZERTY) ou W A S D (QWERTY) : marcher    Souris : regarder autour",
   "splash_start": "Commencer",
-  "splash_press_enter": "ou appuyez sur Entrée"
+  "splash_press_enter": "ou appuyez sur Entrée",
+  "model_instructions": "Faites un plan de la ville. Faites glisser chaque bâtiment dans le carré, à l'endroit où il se trouve dans la ville vu du dessus. Vous pouvez déplacer les bâtiments jusqu'à ce que vous appuyiez sur Terminé.",
+  "model_placed": "Placés : {0} sur {1}",
+  "model_done": "Terminé",
+  "model_keys": "Ou cliquez sur un bâtiment, puis à l'endroit où il va. Clavier : Tab sélectionne un bâtiment, les flèches le déplacent (Maj pour des pas plus grands), Entrée termine."
 }

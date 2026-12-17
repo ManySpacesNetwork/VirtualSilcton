@@ -24,5 +24,9 @@
   "controls_mouse_keyboard": "Ratón y teclado",
   "controls_mouse_keyboard_help": "W A S D: caminar    Ratón: mirar alrededor",
   "splash_start": "Empezar",
-  "splash_press_enter": "o pulse Enter"
+  "splash_press_enter": "o pulse Enter",
+  "model_instructions": "Haga un mapa del pueblo. Arrastre cada edificio al cuadrado, al lugar donde está en el pueblo visto desde arriba. Puede mover los edificios hasta que pulse Terminar.",
+  "model_placed": "Colocados: {0} de {1}",
+  "model_done": "Terminar",
+  "model_keys": "O haga clic en un edificio y luego en el lugar donde va. Teclado: Tab selecciona un edificio, las flechas lo mueven (Mayús para pasos más grandes), Enter termina."
 }

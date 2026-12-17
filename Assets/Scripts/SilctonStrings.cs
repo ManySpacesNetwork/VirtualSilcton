@@ -78,6 +78,10 @@ public static class SilctonStrings
         { "controls_mouse_keyboard_help", "W A S D: walk    Mouse: look around" },
         { "splash_start", "Start" },
         { "splash_press_enter", "or press Enter" },
+        { "model_instructions", "Make a map of the town. Drag each building into the square, to where it is in the town as seen from above. You can move the buildings until you press Done." },
+        { "model_placed", "Placed: {0} of {1}" },
+        { "model_done", "Done" },
+        { "model_keys", "Or click a building, then click where it goes. Keyboard: Tab selects a building, arrow keys move it (Shift for bigger steps), Enter finishes." },
     };
 
     // Scene/prefab text that is replaced wherever it appears (matched on its English wording).

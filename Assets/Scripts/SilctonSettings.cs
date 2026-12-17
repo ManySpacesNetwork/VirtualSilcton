@@ -61,6 +61,8 @@ public static class SilctonSettings
         public List<string> mainRoutes;
         public List<string> connectingRoutes;
         public string pointingScene;
+        /// <summary>Model-building scene from the settings file: null = keep the Inspector value, "" = none.</summary>
+        public string modelBuildingScene;
         public bool? randomizeMainRoutes;
         public bool? randomizeConnectingRoutes;
 
@@ -189,6 +191,8 @@ public static class SilctonSettings
             r.connectingRoutes = GetStringList(json, "connecting_routes", r);
             r.pointingScene = Raw(json, "pointing_scene") as string;
             if (r.pointingScene != null && r.pointingScene.Trim().Length == 0) r.pointingScene = null;
+            r.modelBuildingScene = (Raw(json, "model_building_scene") as string)?.Trim();
+            if (r.modelBuildingScene != null && r.modelBuildingScene.ToLowerInvariant() == "none") r.modelBuildingScene = "";
             r.randomizeMainRoutes = GetBool(json, "randomize_main_routes", r);
             r.randomizeConnectingRoutes = GetBool(json, "randomize_connecting_routes", r);
         }

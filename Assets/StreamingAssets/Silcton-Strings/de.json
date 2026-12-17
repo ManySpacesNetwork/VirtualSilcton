@@ -24,5 +24,9 @@
   "controls_mouse_keyboard": "Maus und Tastatur",
   "controls_mouse_keyboard_help": "W A S D: gehen    Maus: umsehen",
   "splash_start": "Starten",
-  "splash_press_enter": "oder Enter drücken"
+  "splash_press_enter": "oder Enter drücken",
+  "model_instructions": "Erstellen Sie eine Karte der Stadt. Ziehen Sie jedes Gebäude in das Quadrat, an die Stelle, an der es in der Stadt liegt, von oben gesehen. Sie können die Gebäude verschieben, bis Sie auf „Fertig“ klicken.",
+  "model_placed": "Platziert: {0} von {1}",
+  "model_done": "Fertig",
+  "model_keys": "Oder klicken Sie auf ein Gebäude und dann auf seinen Platz. Tastatur: Tab wählt ein Gebäude, Pfeiltasten verschieben es (Umschalt für größere Schritte), Enter beendet."
 }

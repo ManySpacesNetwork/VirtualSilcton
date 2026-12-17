@@ -24,5 +24,9 @@
   "controls_mouse_keyboard": "Mouse e tastiera",
   "controls_mouse_keyboard_help": "W A S D: camminare    Mouse: guardarsi intorno",
   "splash_start": "Inizia",
-  "splash_press_enter": "oppure premi Invio"
+  "splash_press_enter": "oppure premi Invio",
+  "model_instructions": "Costruisca una mappa della città. Trascini ogni edificio nel quadrato, nel punto in cui si trova nella città visto dall'alto. Può spostare gli edifici finché non preme Fine.",
+  "model_placed": "Posizionati: {0} su {1}",
+  "model_done": "Fine",
+  "model_keys": "Oppure faccia clic su un edificio e poi sul punto in cui va. Tastiera: Tab seleziona un edificio, le frecce lo spostano (Maiusc per passi più grandi), Invio termina."
 }

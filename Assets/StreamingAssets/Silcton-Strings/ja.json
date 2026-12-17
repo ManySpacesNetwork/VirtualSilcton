@@ -24,5 +24,9 @@
   "controls_mouse_keyboard": "マウスとキーボード",
   "controls_mouse_keyboard_help": "W A S D：歩く    マウス：見回す",
   "splash_start": "開始",
-  "splash_press_enter": "または Enter キー"
+  "splash_press_enter": "または Enter キー",
+  "model_instructions": "町の地図を作ってください。それぞれの建物を四角の中にドラッグし、上から見たときに町の中でその建物がある場所に置いてください。「完了」を押すまで建物は何度でも動かせます。",
+  "model_placed": "配置済み：{0} / {1}",
+  "model_done": "完了",
+  "model_keys": "建物をクリックしてから、置きたい場所をクリックしても配置できます。キーボード：Tab で建物を選び、矢印キーで動かし（Shift で大きく動きます）、Enter で終了します。"
 }

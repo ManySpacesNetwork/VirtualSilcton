@@ -15,6 +15,8 @@ public class GenerateSession : MonoBehaviour
     public List<string> main_routes = new List<string>(){"Silcton_A_Arrows_Standalone","Silcton_B_Arrows_Standalone"};
     public List<string> connecting_route = new List<string>() {"Silcton_C1_Arrows_Standalone","Silcton_C2_Arrows_Standalone"};
     public string pointing_scene = "Silcton_Pointing_Standalone";
+    // Runs after pointing; empty = no model-building task.
+    public string model_building_scene = "Silcton_ModelBuilding_Standalone";
     public bool randomize_main_routes = true;
     public bool randomize_connecting_routes = true;
     public GameObject endUI;
@@ -51,6 +53,21 @@ public class GenerateSession : MonoBehaviour
             pathArrows.trials[i].settings.SetValue("scene_name", routeSequence[i]);
         routeSequence.Add(pointing_scene);
         Block pointing = session.CreateBlock(1);
+        bool modelBuilding = !string.IsNullOrEmpty(model_building_scene);
+        if (modelBuilding && !Application.CanStreamedLevelBeLoaded(model_building_scene))
+        {
+            string warning = $"model-building scene '{model_building_scene}' is not in the build; skipped";
+            config.warnings.Add(warning);
+            Debug.LogWarning("[GenerateSession] " + warning);
+            modelBuilding = false;
+        }
+        if (modelBuilding)
+        {
+            routeSequence.Add(model_building_scene);
+            Block modelBlock = session.CreateBlock(1);
+            modelBlock.trials[0].settings.SetValue("scene_name", model_building_scene);
+        }
+        session.settings.SetValue("model_building_scene", modelBuilding ? model_building_scene : "none");
 
         // The participant ID is set by ConnectedSpacesLauncher: the ConnectedSpaces UUID
         // unchanged (each run has its own session_id), or TESTING_<timestamp> when the task
@@ -102,6 +119,8 @@ public class GenerateSession : MonoBehaviour
         if (cfg.mainRoutes != null && ScenesInBuild(cfg.mainRoutes, "main_routes", cfg)) main_routes = cfg.mainRoutes;
         if (cfg.connectingRoutes != null && ScenesInBuild(cfg.connectingRoutes, "connecting_routes", cfg)) connecting_route = cfg.connectingRoutes;
         if (cfg.pointingScene != null && ScenesInBuild(new List<string> { cfg.pointingScene }, "pointing_scene", cfg)) pointing_scene = cfg.pointingScene;
+        if (cfg.modelBuildingScene == "") model_building_scene = "";
+        else if (cfg.modelBuildingScene != null && ScenesInBuild(new List<string> { cfg.modelBuildingScene }, "model_building_scene", cfg)) model_building_scene = cfg.modelBuildingScene;
         if (cfg.randomizeMainRoutes.HasValue) randomize_main_routes = cfg.randomizeMainRoutes.Value;
         if (cfg.randomizeConnectingRoutes.HasValue) randomize_connecting_routes = cfg.randomizeConnectingRoutes.Value;
     }
@@ -124,7 +143,7 @@ public class GenerateSession : MonoBehaviour
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (config != null) config.ApplyToPlayer(player);
+        if (config != null && player != null) config.ApplyToPlayer(player);
         SilctonStrings.TranslateLoadedText();
         AddPlayerTracking();
         Session.instance.NextTrial.Begin();
@@ -136,6 +155,7 @@ public class GenerateSession : MonoBehaviour
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         Session.instance.trackedObjects.Clear();
+        if (player == null) return; // e.g. the model-building scene: nothing to track
 
         player.AddComponent<PositionRotationTracker>();
         player.GetComponent<PositionRotationTracker>().objectName = $"player_{Session.instance.currentTrialNum}";

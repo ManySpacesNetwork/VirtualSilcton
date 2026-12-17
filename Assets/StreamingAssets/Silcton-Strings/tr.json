@@ -24,5 +24,9 @@
   "controls_mouse_keyboard": "Fare ve klavye",
   "controls_mouse_keyboard_help": "W A S D: yürü    Fare: etrafa bak",
   "splash_start": "Başla",
-  "splash_press_enter": "veya Enter'a basın"
+  "splash_press_enter": "veya Enter'a basın",
+  "model_instructions": "Kasabanın haritasını yapın. Her binayı kareye, kasabada yukarıdan bakıldığında bulunduğu yere sürükleyin. Bitti'ye basana kadar binaları taşıyabilirsiniz.",
+  "model_placed": "Yerleştirilen: {0} / {1}",
+  "model_done": "Bitti",
+  "model_keys": "Ya da bir binaya, sonra gideceği yere tıklayın. Klavye: Tab bir bina seçer, ok tuşları onu taşır (daha büyük adımlar için Shift), Enter bitirir."
 }

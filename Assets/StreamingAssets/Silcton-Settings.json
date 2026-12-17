@@ -2,6 +2,7 @@
     "main_routes": ["Silcton_A_Arrows_Standalone", "Silcton_B_Arrows_Standalone"],
     "connecting_routes": ["Silcton_C1_Arrows_Standalone", "Silcton_C2_Arrows_Standalone"],
     "pointing_scene": "Silcton_Pointing_Standalone",
+    "model_building_scene": "Silcton_ModelBuilding_Standalone",
     "randomize_main_routes": true,
     "randomize_connecting_routes": true,
 

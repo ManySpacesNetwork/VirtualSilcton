@@ -24,5 +24,9 @@
   "controls_mouse_keyboard": "鼠标和键盘",
   "controls_mouse_keyboard_help": "W A S D：行走    鼠标：环顾四周",
   "splash_start": "开始",
-  "splash_press_enter": "或按 Enter 键"
+  "splash_press_enter": "或按 Enter 键",
+  "model_instructions": "请画出小镇的地图。把每栋建筑拖到方框中，放在从上往下看时它在小镇中的位置。在点击“完成”之前，您可以随时移动建筑。",
+  "model_placed": "已放置：{0} / {1}",
+  "model_done": "完成",
+  "model_keys": "也可以先点击建筑，再点击它应在的位置。键盘：Tab 键选择建筑，方向键移动建筑（按住 Shift 可移动更远），Enter 键完成。"
 }

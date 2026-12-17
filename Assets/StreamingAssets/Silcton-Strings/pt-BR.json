@@ -24,5 +24,9 @@
   "controls_mouse_keyboard": "Mouse e teclado",
   "controls_mouse_keyboard_help": "W A S D: andar    Mouse: olhar ao redor",
   "splash_start": "Começar",
-  "splash_press_enter": "ou pressione Enter"
+  "splash_press_enter": "ou pressione Enter",
+  "model_instructions": "Monte um mapa da cidade. Arraste cada prédio para o quadrado, no lugar onde ele fica na cidade visto de cima. Você pode mover os prédios até clicar em Concluir.",
+  "model_placed": "Colocados: {0} de {1}",
+  "model_done": "Concluir",
+  "model_keys": "Ou clique em um prédio e depois no lugar onde ele fica. Teclado: Tab seleciona um prédio, as setas o movem (Shift para passos maiores), Enter conclui."
 }

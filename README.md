@@ -4,11 +4,12 @@ A multi-site online implementation of the Virtual Silcton spatial navigation exp
 
 ## Overview
 
-Participants navigate a series of virtual routes through the Silcton environment, then complete a pointing task to assess spatial knowledge. The experiment runs in a web browser without any software installation.
+Participants navigate a series of virtual routes through the Silcton environment, then complete a pointing task and a model-building task to assess spatial knowledge. The experiment runs in a web browser without any software installation.
 
 ### Task structure
 1. **Path-following trials** — participants walk along a sequence of routes (main and connecting) guided by directional arrows
 2. **Pointing trial** — participants indicate the direction to landmarks from memory
+3. **Model-building trial** — participants drag pictures of the eight buildings into a square to make a map of the town (see below)
 
 Route order is randomized per participant. The routes are configured per build in `Assets/StreamingAssets/Silcton-Settings.json`.
 
@@ -90,6 +91,24 @@ The original signs are black 3D letters inside the town model, so they can't cha
 
 The signs were placed automatically with **Silcton → Signs → Place building signs automatically (all scenes)**, which finds the original letter meshes (`BATTY_HOUSE1`, …), measures them and saves all five scenes. Run it again if the town model changes. To adjust a sign by hand, move it in one scene and use **Silcton → Signs → Copy building signs to the other Silcton scenes**.
 
+## Model building
+
+After pointing, `Silcton_ModelBuilding_Standalone` shows a blank square and a picture card for each building (its photo and translated name, in a random order). Participants drag the cards into the square to where the buildings are in the town as seen from above, and can move them until they press **Done**, which is available once all eight are placed. Clicking a building and then a spot in the square also places it (easier on a touchpad). A keyboard alternative is shown on screen: Tab selects a building, the arrow keys move it (Shift for bigger steps), and Enter finishes. This follows the online Virtual Silcton model-building task (Weisberg et al., 2014).
+
+**Scores** (in `trial_results.csv`, model-building trial) use Euclidean bidimensional regression between the placed and the true positions. Position, size and rotation don't matter; 1 means the same layout.
+
+| Column | Meaning |
+|---|---|
+| `mb_r_all` | r for all eight buildings (between-route knowledge) |
+| `mb_r_route_a`, `mb_r_route_b` | r for each route's four buildings: A = Bimo, Dapu, Kepa, Monu (orig. Batty, Lynch, Harris, Harvey); B = Nuto, Pami, Semo, Toba (orig. Golledge, Snow, Sauer, Tobler) |
+| `mb_r_within` | Mean of the two route r values (within-route knowledge) |
+| `mb_scale`, `mb_rotation_deg` | Fitted scale and rotation of the map (all eight) |
+| `mb_duration_s`, `mb_input` | Time to Done; mouse, keyboard or both |
+
+The raw placements are in `trialresults/model_building_T###.csv`, one row per building: `placed_x`, `placed_y` (0–1 in the square, x right, y up), `true_x`, `true_z` (the building's pointing diamond, in metres), placement order, time of first placement and number of moves. With them the map can be rescored in other ways. True positions are in `ModelBuildingTask.TruePositions`; the card pictures are `Assets/Resources/ModelBuilding/<id>.jpg`.
+
+To leave the task out, set `"model_building_scene": "none"` in the settings file. Each session records `model_building_scene` (the scene used, or `none`).
+
 ## Data collection
 
 UXF sends data via HTTP POST to `https://manyspaces.psych.gatech.edu/api/live-collection/dataProxy`. Inside ConnectedSpaces, `player.html` intercepts these requests and stores the original files against the study / site / participant / run. Files are organized as:
@@ -104,6 +123,7 @@ Silcton / ParticipantCode / S00<run> / [data files]
 | `trial_results.csv` | Per-trial outcome data, including the movement settings |
 | `trackers/player_N_movement_T00X.csv` | Frame-by-frame position and rotation for each route trial |
 | `trackers/player_N_angles_T00X.csv` | Pointing responses (pointing trial) |
+| `trialresults/model_building_T00X.csv` | Model-building placements (model-building trial) |
 | `participant_details.csv` | Participant code, ConnectedSpaces UUID, run, study, site, session |
 | `session_info/` | Session log, settings, participant details |
 
@@ -122,6 +142,7 @@ Edit `Assets/StreamingAssets/Silcton-Settings.json` (or the copy in a built `Str
     "main_routes": ["Silcton_A_Arrows_Standalone", "Silcton_B_Arrows_Standalone"],
     "connecting_routes": ["Silcton_C1_Arrows_Standalone", "Silcton_C2_Arrows_Standalone"],
     "pointing_scene": "Silcton_Pointing_Standalone",
+    "model_building_scene": "Silcton_ModelBuilding_Standalone",
     "randomize_main_routes": true,
     "randomize_connecting_routes": true,
     "controls": "mouse_keyboard",
@@ -161,6 +182,7 @@ Assets/
 │   ├── GenerateSession.cs          # Builds UXF trial structure, manages scene sequencing
 │   ├── NextTrial_PathArrows.cs     # End-of-route trigger → ends current trial
 │   ├── PointingScript_Standalone.cs # Pointing task
+│   ├── ModelBuildingTask.cs        # Model-building task and its scoring
 │   └── PointingTracker.cs          # Records pointing responses
 ├── Standard Assets/Characters/FirstPersonCharacter/Scripts/
 │   └── FirstPersonController.cs    # Movement (mouse_keyboard / keyboard schemes)
