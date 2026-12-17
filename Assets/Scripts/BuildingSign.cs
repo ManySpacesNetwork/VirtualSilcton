@@ -26,8 +26,17 @@ public class BuildingSign : MonoBehaviour
     // (each scene has its own copy of the town). Filled in automatically in the editor.
     [HideInInspector] public string[] hideOriginalPaths = new string[0];
 
+    [Tooltip("Depth of the raised letters in metres (the originals are 0.06). 0 = flat text.")]
+    public float depth = 0.06f;
+
+    [Tooltip("Colour of the letters' sides, behind the face.")]
+    public Color sideColor = new Color(0.28f, 0.28f, 0.28f, 1f);
+
+    const int DepthLayers = 10; // copies of the text stacked behind the face to give it depth
+
     TextMeshPro text;
     TMP_FontAsset sceneFont;
+    readonly List<TextMeshPro> layers = new List<TextMeshPro>();
 
     void OnEnable()
     {
@@ -37,7 +46,12 @@ public class BuildingSign : MonoBehaviour
         if (Application.isPlaying) HideOriginals();
     }
 
-    void OnDisable() => SilctonStrings.Changed -= Refresh;
+    void OnDisable()
+    {
+        SilctonStrings.Changed -= Refresh;
+        foreach (TextMeshPro layer in layers) if (layer != null) Destroy(layer.gameObject);
+        layers.Clear();
+    }
 
     void Refresh()
     {
@@ -50,6 +64,42 @@ public class BuildingSign : MonoBehaviour
             if (text.font != font) text.font = font;
         }
         text.text = SilctonStrings.SignText(buildingId);
+        if (Application.isPlaying) UpdateDepth();
+    }
+
+    /// <summary>
+    /// Raised letters: copies of the text, in the side colour, stacked behind the face up to the
+    /// letters' depth (into the board). Made at run time only, so they are never saved in the scene.
+    /// </summary>
+    public void UpdateDepth()
+    {
+        if (text == null) text = GetComponent<TextMeshPro>();
+        if (depth <= 0f) return;
+        text.ForceMeshUpdate(); // fixes the auto-sized font size the copies use
+        for (int i = 1; i <= DepthLayers; i++)
+        {
+            if (layers.Count < i)
+            {
+                var go = new GameObject("Depth " + i) { hideFlags = HideFlags.DontSave };
+                go.transform.SetParent(transform, false);
+                layers.Add(go.AddComponent<TextMeshPro>());
+            }
+            TextMeshPro layer = layers[i - 1];
+            layer.transform.localPosition = new Vector3(0f, 0f, depth * i / DepthLayers); // +z is into the sign
+            layer.transform.localRotation = Quaternion.identity;
+            layer.transform.localScale = Vector3.one;
+            layer.rectTransform.sizeDelta = text.rectTransform.sizeDelta;
+            layer.font = text.font;
+            layer.fontStyle = text.fontStyle;
+            layer.alignment = text.alignment;
+            layer.enableWordWrapping = false;
+            layer.overflowMode = TextOverflowModes.Overflow;
+            layer.margin = text.margin;
+            layer.enableAutoSizing = false;
+            layer.fontSize = text.fontSize;
+            layer.color = sideColor;
+            layer.text = text.text;
+        }
     }
 
     void HideOriginals()

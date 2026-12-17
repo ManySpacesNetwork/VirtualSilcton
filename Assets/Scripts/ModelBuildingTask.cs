@@ -18,6 +18,10 @@ using UXF;
 ///  - trialresults/model_building_T###.csv: one row per building, with its placed position
 ///    (0-1 in the square, x right, y up), its true position and how it was placed.
 /// The whole UI is built here, so the scene needs only a camera and this component.
+///
+/// Testing: press Play in this scene on its own. Without a UXF session nothing is saved; after
+/// Done the scores are shown, with a button to try again. The language is testLanguage, or the
+/// settings file's.
 /// </summary>
 public class ModelBuildingTask : MonoBehaviour
 {
@@ -50,6 +54,9 @@ public class ModelBuildingTask : MonoBehaviour
     static readonly Color Selected = new Color(1f, 0.74f, 0.35f);
     static readonly Color Muted = new Color(0.72f, 0.72f, 0.72f);
 
+    [Tooltip("Standalone testing only (Play in this scene): language code, e.g. de. Empty = the settings file's language.")]
+    public string testLanguage = "";
+
     RectTransform map, cardLayer;
     readonly List<Card> cards = new List<Card>();
     Text status;
@@ -57,6 +64,7 @@ public class ModelBuildingTask : MonoBehaviour
     float startTime;
     int placedCount, placementOrder, selected = -1;
     bool finished, usedKeyboard, usedMouse;
+    bool Standalone => Session.instance == null || !Session.instance.hasInitialised;
 
     class Card
     {
@@ -71,10 +79,18 @@ public class ModelBuildingTask : MonoBehaviour
         public float firstPlacedTime = -1f;
     }
 
-    void Start()
+    System.Collections.IEnumerator Start()
     {
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        if (Standalone)
+        {
+            // Played on its own in the editor: load the text the session would have loaded.
+            yield return SilctonSettings.Load(ConnectedSpacesLauncher.Launch);
+            string language = !string.IsNullOrWhiteSpace(testLanguage) ? testLanguage.Trim()
+                : SilctonSettings.Current != null ? SilctonSettings.Current.language : SilctonStrings.DefaultLanguage;
+            yield return SilctonStrings.Load(language);
+        }
         BuildUi();
         startTime = Time.realtimeSinceStartup;
     }
@@ -388,8 +404,29 @@ public class ModelBuildingTask : MonoBehaviour
         }
         Debug.Log($"[ModelBuilding] r all {all.r:0.###}, route A {routeA.r:0.###}, route B {routeB.r:0.###}, {duration:0.#} s");
 
+        if (Standalone) { ShowTestResults(all, routeA, routeB, duration); return; }
         Destroy(cardLayer.root.gameObject); // the end screen follows
         if (trial != null) trial.End();
+    }
+
+    // Standalone testing: scores on screen (researcher-facing, English), nothing saved.
+    void ShowTestResults(BidimensionalRegression.Fit all, BidimensionalRegression.Fit a, BidimensionalRegression.Fit b, float duration)
+    {
+        RectTransform root = (RectTransform)cardLayer.root;
+        var panel = NewRect("Test results", root, new Vector2(410f, -240f), new Vector2(720f, 260f));
+        panel.gameObject.AddComponent<Image>().color = new Color(0.2f, 0.19f, 0.19f);
+        Text t = NewText("Scores", panel, new Vector2(0f, 40f), new Vector2(680f, 170f), 20, Color.white);
+        t.text = "TEST - not saved (no UXF session)\n" +
+                 $"r all {all.r:0.000}    route A {a.r:0.000}    route B {b.r:0.000}    within {(a.r + b.r) / 2f:0.000}\n" +
+                 $"rotation {all.rotationDeg:0.0}°    time {duration:0.0} s    input {(usedMouse && usedKeyboard ? "mouse and keyboard" : usedKeyboard ? "keyboard" : "mouse")}";
+        var again = NewRect("Try again", panel, new Vector2(0f, -85f), new Vector2(220f, 50f));
+        again.gameObject.AddComponent<Image>().color = new Color(0.45f, 0.78f, 0.62f);
+        again.gameObject.AddComponent<Button>().onClick.AddListener(() =>
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name));
+        Text label = NewText("Label", again, Vector2.zero, new Vector2(220f, 50f), 22, Background);
+        label.text = "Try again";
+        status.gameObject.SetActive(false);
+        done.gameObject.SetActive(false);
     }
 
     static Vector2[] Slice(Vector2[] a, int start, int count)

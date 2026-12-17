@@ -87,9 +87,9 @@ Participant-facing text can be shown in another language: the building names (on
 
 ### Building-name signs
 
-The original signs are black 3D letters inside the town model, so they can't change language. Each is covered by a live-text sign (`BuildingSign`, under *Translated Building Signs* in every route scene and the pointing scene) at the same position, facing and letter height, fitted to the original lettering's width; longer names shrink to fit. The original letters are hidden only while the task runs, and the sign boards and their arrows are unchanged.
+The original signs are black 3D letters inside the town model, so they can't change language. Each is covered by a live-text sign (`BuildingSign`, under *Translated Building Signs* in every route scene and the pointing scene) at the same position, facing, tilt (the boards lean back 31°) and letter height, fitted to the original lettering's width; longer names shrink to fit. Like the originals, the letters are raised 6 cm: while the task runs, `BuildingSign` stacks copies of the text behind the face (`depth`, `sideColor` in the Inspector), so they look solid from an angle. In the editor's Scene view the text is flat. The original letters are hidden only while the task runs, and the sign boards and their arrows are unchanged.
 
-The signs were placed automatically with **Silcton → Signs → Place building signs automatically (all scenes)**, which finds the original letter meshes (`BATTY_HOUSE1`, …), measures them and saves all five scenes. Run it again if the town model changes. To adjust a sign by hand, move it in one scene and use **Silcton → Signs → Copy building signs to the other Silcton scenes**.
+The signs were placed automatically with **Silcton → Signs → Place building signs automatically (all scenes)**, which finds the original letter meshes (`BATTY_HOUSE1`, …), measures them and saves every scene that has them. Run it again if the town model changes. To adjust a sign by hand, move it in one scene and use **Silcton → Signs → Copy building signs to the other Silcton scenes**.
 
 ## Model building
 
@@ -106,6 +106,8 @@ After pointing, `Silcton_ModelBuilding_Standalone` shows a blank square and a pi
 | `mb_duration_s`, `mb_input` | Time to Done; mouse, keyboard or both |
 
 The raw placements are in `trialresults/model_building_T###.csv`, one row per building: `placed_x`, `placed_y` (0–1 in the square, x right, y up), `true_x`, `true_z` (the building's pointing diamond, in metres), placement order, time of first placement and number of moves. With them the map can be rescored in other ways. True positions are in `ModelBuildingTask.TruePositions`; the card pictures are `Assets/Resources/ModelBuilding/<id>.jpg`.
+
+**To try it on its own,** open `Silcton_ModelBuilding_Standalone` and press Play. Without a UXF session nothing is saved; after Done the scores appear on screen with a *Try again* button. Set *Test Language* on the *Model Building* object (e.g. `de`), or leave it empty for the settings file's language.
 
 To leave the task out, set `"model_building_scene": "none"` in the settings file. Each session records `model_building_scene` (the scene used, or `none`).
 
