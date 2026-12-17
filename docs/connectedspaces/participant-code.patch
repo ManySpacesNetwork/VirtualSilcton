@@ -1,0 +1,129 @@
+diff --git a/portal.html b/portal.html
+index aa9c199..8f6a063 100644
+--- a/portal.html
++++ b/portal.html
+@@ -69,7 +69,7 @@ function studiesPage(){let items=state.info.studies;if(!admin())items=items.filt
+ function studyDetail(s){const es=state.enrollments.filter(e=>e.study_id===s.study_id&&(state.qcSite===''||e.site_id===state.qcSite)&&(state.qcGroup==='all'||e.group_label===state.qcGroup));return `${head('STUDY / '+esc(s.title),esc(s.title),s.description||'Site-level enrollment, data integrity, and participant review.',btn('← All studies','study-back'))}${qcDashboard(s)}<div class="card"><div class="split"><div><h3>Participating sites</h3>${pSites(s.site_ids)}${admin()?`<div style="margin-top:9px">${btn('Edit site list','edit-study-sites','sm','data-id="'+s.study_id+'"')}</div>`:''}</div><div><h3>Task battery</h3><div class="pills">${s.task_ids.map(t=>pill(taskName(t),taskLive(t)?'good':'warn')).join('')}</div>${admin()?`<div style="margin-top:9px">${btn('Link / edit tasks','edit-study-tasks','sm','data-id="'+s.study_id+'"')}</div>`:''}</div></div></div><div class="card"><div class="row between wrap"><h3>Participant collections</h3>${btn('View detailed data','go-data','sm')}</div>${es.length?enrollmentTable(es):`<div class="empty"><strong>No participant collections for this selection</strong><p>Enroll participants or change your site/cohort filters.</p></div>`}</div>`}
+ function tasksPage(){const all=state.info.tasks||[];const search=state.taskSearch.trim().toLowerCase();const filtered=all.filter(t=>(t.name+' '+t.id+' '+(t.contact_email||'')).toLowerCase().includes(search));const max=Math.max(0,Math.ceil(filtered.length/18)-1);const page=Math.min(state.taskPage,max);const tasks=filtered.slice(page*18,page*18+18);return `${head('REUSABLE EXPERIMENTS','Task Library','Link related tasks, attach source documentation, and share tasks with participating laboratories.',admin()?btn('+ Import Unity WebGL ZIP','new-task','primary'):'')}<div class="card"><div class="row between wrap"><input id="library-search" class="field" style="max-width:420px;margin:0" placeholder="Search tasks or contact email" value="${esc(state.taskSearch)}"><span class="hint">${filtered.length} task(s) found · page ${page+1} of ${Math.max(1,max+1)}</span></div><div class="row" style="margin-top:10px">${btn('← Previous','task-page-prev','sm',page<=0?'disabled':'')}${btn('Next →','task-page-next','sm',page>=max?'disabled':'')}</div></div><div class="cards">${tasks.map(t=>`<div class="card study-card"><div class="eyebrow">${t.available?'UNITY WEBGL':'PLACEHOLDER'} · ${esc(t.id)}</div><h3>${esc(t.name)}</h3><p class="small muted">${esc(t.description||'No description')}</p><div class="pills">${pill(t.visibility==='private'?'Private':t.visibility==='sites'?'Shared with selected sites':'Shared with all',t.visibility==='private'?'warn':'good')} ${pill(t.available?'WebGL available':'Placeholder',t.available?'good':'warn')}</div><div class="small muted">Contact: ${t.contact_email?`<a href="mailto:${esc(t.contact_email)}">${esc(t.contact_email)}</a>`:'<strong>Not assigned</strong>'}</div><div class="small muted">Related: ${(t.linked_task_ids||[]).length?(t.linked_task_ids||[]).map(id=>esc(taskName(id))).join(' · '):'None yet'}</div><div class="small muted">Linked studies: ${state.info.studies.filter(s=>s.task_ids.includes(t.id)).length} · ${(t.attachments||[]).length} attached document(s)</div><div class="row wrap small">${t.code_url?`<a href="${esc(t.code_url)}" target="_blank" rel="noopener noreferrer">Source code</a>`:''}${t.readme_url?`<a href="${esc(t.readme_url)}" target="_blank" rel="noopener noreferrer">README</a>`:''}${t.analysis_url?`<a href="${esc(t.analysis_url)}" target="_blank" rel="noopener noreferrer">Analysis</a>`:''}</div><div class="row wrap">${admin()?btn('Manage / link','manage-task','sm primary',`data-id="${esc(t.id)}"`):''}${t.available?btn('Preview Unity (QA)','preview-task','sm',`data-id="${esc(t.id)}"`):''}</div></div>`).join('')}</div><div class="notice"><strong>Study task picker:</strong> Type at least two letters to find a task. Existing tasks are linked by ID; the original Unity builds stay unchanged. For participant data, exports provide both original UXF files and analysis-ready CSVs with ConnectedSpaces IDs.</div>`}
+ function sitesPage(){const items=state.sites.filter(s=>memberOf(s.site_id));return `${head('SITE DIRECTORY','Sites','A site is a laboratory/institution. Experimenters can belong to multiple sites; a study can include several sites.',admin()?btn('+ Create site / lab','new-site','primary'):'')}<div class="cards">${items.map(s=>`<div class="card"><div class="eyebrow">${esc(s.site_id)}</div><h3 style="margin-bottom:7px">${esc(s.name)}</h3><p class="small muted">${esc(s.location)}</p><p><strong>Members:</strong> ${s.members.length?s.members.map(esc).join(', ')+(s.member_count>5?' · +'+(s.member_count-5)+' more':''):'No experimenters assigned'}</p><div class="small muted">Used by ${state.info.studies.filter(t=>t.site_ids.includes(s.site_id)).length} study/studies</div>${btn('View site data','site-data','sm','data-site="'+s.site_id+'"')}</div>`).join('')}</div><div class="notice" style="margin-top:18px">Search by email or username to assign existing experimenters. No need to load hundreds of accounts into a checkbox list. A coordinator sees all sites.</div>`}
+-function enrollmentTable(arr){return `<div class="tablewrap"><table class="table"><thead><tr><th>Participant</th><th>Study</th><th>Site</th><th>Collection</th><th>Tasks</th><th>Runs</th><th>Files</th><th>QC</th><th></th></tr></thead><tbody>${arr.map(e=>`<tr><td><button class="link" data-action="record" data-id="${e.enrollment_id}">${esc(e.login)}</button><div class="mono muted">${esc(e.participant_uuid.slice(0,13))}…</div></td><td>${esc(studyName(e.study_id))}</td><td>${pill(e.site_id)}</td><td>${pill(e.group_label,e.group_label==='pilot'?'warn':'gray')}</td><td>${e.primary_done}/${e.task_order.length}</td><td>${e.runs.length}${e.repeats?` · ${e.repeats} repeats`:''}</td><td>${e.file_count}</td><td>${pill(e.qc_status,e.qc_status==='exclude'?'warn':e.qc_status==='include'?'good':'gray')}</td><td>${btn('Review','record','sm','data-id="'+e.enrollment_id+'"')}</td></tr>`).join('')}</tbody></table></div>`}
++function enrollmentTable(arr){return `<div class="tablewrap"><table class="table"><thead><tr><th>Participant</th><th>Study</th><th>Site</th><th>Collection</th><th>Tasks</th><th>Runs</th><th>Files</th><th>QC</th><th></th></tr></thead><tbody>${arr.map(e=>`<tr><td><button class="link" data-action="record" data-id="${e.enrollment_id}">${esc(e.login)}</button><div>${e.participant_code?pill(e.participant_code,'good'):pill('no code','warn')}</div><div class="mono muted">${esc(e.participant_uuid.slice(0,13))}…</div></td><td>${esc(studyName(e.study_id))}</td><td>${pill(e.site_id)}</td><td>${pill(e.group_label,e.group_label==='pilot'?'warn':'gray')}</td><td>${e.primary_done}/${e.task_order.length}</td><td>${e.runs.length}${e.repeats?` · ${e.repeats} repeats`:''}</td><td>${e.file_count}</td><td>${pill(e.qc_status,e.qc_status==='exclude'?'warn':e.qc_status==='include'?'good':'gray')}</td><td>${btn('Review','record','sm','data-id="'+e.enrollment_id+'"')}${staff()?' '+btn(e.participant_code?'Change code':'Set code','set-code','sm','data-id="'+e.enrollment_id+'" data-code="'+esc(e.participant_code||'')+'"'):''}</td></tr>`).join('')}</tbody></table></div>`}
+ function filterEnrollments(){return state.enrollments.filter(e=>(!state.studyFilter||e.study_id===state.studyFilter)&&(!state.siteFilter||e.site_id===state.siteFilter))}
+ function filterbar(){return `<div class="filters"><select id="study-filter" class="field"><option value="">All studies</option>${state.info.studies.filter(s=>admin()||s.site_ids.some(memberOf)).map(s=>`<option value="${s.study_id}" ${state.studyFilter===s.study_id?'selected':''}>${esc(s.title)}</option>`).join('')}</select><select id="site-filter" class="field"><option value="">All permitted sites</option>${state.info.sites.filter(s=>memberOf(s.site_id)).map(s=>`<option value="${s.site_id}" ${state.siteFilter===s.site_id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>`}
+ function participantsPage(){const es=filterEnrollments();return `${head('PARTICIPANT RECORDS','Participants','One persistent participant UUID can appear in multiple studies and sites. Each collection has its own site, pilot status, and task runs.')}<div class="card">${filterbar()}${es.length?enrollmentTable(es):`<div class="empty"><strong>No participant collections</strong><p>After a study is created, participants can register and select the participating site. Repeat task runs stay linked to their permanent UUID.</p></div>`}</div>`}
+@@ -104,7 +104,7 @@ function updateStudySiteSelect(studyEl,siteEl,rowEl){const s=$(studyEl),site=$(s
+ async function refresh(drawUI=true){state.info=await api('public');if(user()){state.enrollments=(await api('enrollments')).enrollments;if(user().role==='participant')state.view='participation';else{{const listing=await api('users?q='+encodeURIComponent(state.userQuery)+'&offset='+state.userOffset);state.users=listing.users;state.userCount=listing.total}state.sites=(await api('sites')).sites;if(!['studies','tasks','sites','participants','data','access'].includes(state.view))state.view='studies';}}else{state.enrollments=[];state.users=[];state.sites=[];}if(state.selectedStudy&&staff())await loadStudyQC();if(drawUI)draw();}
+ async function loadRecord(id){state.record=(await api('record?id='+encodeURIComponent(id))).record;state.modal='record';draw()}
+ function doExport(kind){let p=new URLSearchParams();if(state.studyFilter)p.set('study_id',state.studyFilter);if(state.siteFilter)p.set('site_id',state.siteFilter);location.href='/api/v2/export.'+kind+'?'+p.toString()}
+-async function taskStart(eid,task){const r=await api('task/start','POST',{enrollment_id:eid,task_id:task});let p=new URLSearchParams({module:r.module_id,participant_id:r.participant_uuid,study_id:r.study_id,site_id:r.site_id,session_id:r.session_id,task:r.task_id});state.frame={...r,url:'/player.html?'+p};draw();setTimeout(()=>$('#active-game')?.scrollIntoView({behavior:'smooth',block:'start'}),120)}
++async function taskStart(eid,task){const r=await api('task/start','POST',{enrollment_id:eid,task_id:task});let p=new URLSearchParams({module:r.module_id,participant_id:r.participant_uuid,participant_code:r.participant_code||'',run:String(r.repeat_index),study_id:r.study_id,site_id:r.site_id,session_id:r.session_id,task:r.task_id});state.frame={...r,url:'/player.html?'+p};draw();setTimeout(()=>$('#active-game')?.scrollIntoView({behavior:'smooth',block:'start'}),120)}
+ async function finishTask(exit=false){if(!state.frame)return;const r=await api(exit?'task/exit':'task/finish','POST',{session_id:state.frame.session_id});state.frame=null;await refresh();toast(exit?'Task exit recorded. The next attempt will receive a new run number.':'Completion recorded (self-reported, not Unity-verified).');}
+ const values=(form,k)=>[...form.querySelectorAll('input[name="'+k+'"]:checked')].map(x=>x.value);
+ const field=(form,k)=>String(new FormData(form).get(k)||'').trim();
+@@ -135,6 +135,7 @@ document.addEventListener('click',async ev=>{const target=ev.target.closest('[da
+  if(a==='verify-run'){await api('qc/verify','POST',{enrollment_id:target.dataset.enrollment,session_id:target.dataset.session,action:target.dataset.verify});await refresh(false);await loadRecord(target.dataset.enrollment);toast(target.dataset.verify==='verify'?'Files marked verified for this exact file set':'Data verification reopened');return}
+  if(a==='site-data'){state.siteFilter=target.dataset.site;state.view='data';draw();return}
+  if(a==='go-data'){state.studyFilter=state.selectedStudy;state.siteFilter=state.qcSite;state.view='data';state.selectedStudy='';state.qc=null;draw();return}
++ if(a==='set-code'){const code=prompt('Experimenter-assigned participant code (e.g. UTA-017). It cannot be changed after the participant starts a task.',target.dataset.code||'');if(code===null)return;await api('enrollment/code','POST',{enrollment_id:target.dataset.id,participant_code:code.trim()});toast('Participant code saved');await refresh();return}
+  if(a==='record'){await loadRecord(target.dataset.id);return}
+  if(a==='file'){try{state.file=await api('file?id='+encodeURIComponent(target.dataset.id));state.modal='file';draw()}catch(err){toast('Preview unavailable: '+err.message+'. The source download remains available.');console.error('File preview',err)}return}
+  if(a==='edit-member'){state.memberId=target.dataset.id;state.modal='edit-member';draw();return}
+diff --git a/portal_v2.py b/portal_v2.py
+index fee1bd5..577eb28 100644
+--- a/portal_v2.py
++++ b/portal_v2.py
+@@ -105,6 +105,15 @@ def initialize(path):
+         # For earlier versions, demo accounts get non-deliverable example.org addresses.
+         db.execute("UPDATE cs_users SET email=login||'@example.org' WHERE demo=1 AND email=''")
+         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_cs_one_active_enrollment ON cs_enrollments(participant_uuid) WHERE status='active'")
++        # Experimenter-assigned participant code per enrollment (unique within study + site).
++        enrollment_columns={r[1] for r in db.execute('PRAGMA table_info(cs_enrollments)')}
++        if 'participant_code' not in enrollment_columns:
++            db.execute("ALTER TABLE cs_enrollments ADD COLUMN participant_code TEXT NOT NULL DEFAULT ''")
++        if 'participant_code_set_by' not in enrollment_columns:
++            db.execute("ALTER TABLE cs_enrollments ADD COLUMN participant_code_set_by TEXT")
++        if 'participant_code_set_at' not in enrollment_columns:
++            db.execute("ALTER TABLE cs_enrollments ADD COLUMN participant_code_set_at TEXT")
++        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_cs_enrollment_code ON cs_enrollments(study_id,site_id,participant_code) WHERE participant_code<>''")
+         for sid,name,location in BASE_SITES:
+             db.execute('INSERT OR IGNORE INTO cs_sites VALUES(?,?,?,?)',(sid,name,location,now()))
+         def seed(login,role,sites):
+@@ -482,7 +491,10 @@ def authorize_file(db,u,fid):
+ def safe_export_path(p):
+     return '/'.join(x for x in p.replace('\\','/').split('/') if x not in ('','.', '..'))
+ 
+-CS_COLUMNS=['cs_participant_uuid','cs_study_id','cs_site_id','cs_task_id','cs_run_number','cs_session_id','cs_enrollment_id']
++# Experimenter-assigned participant code: 1-40 letters, digits, '-' or '_' (safe as a folder name).
++PARTICIPANT_CODE_RE=re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}')
++
++CS_COLUMNS=['cs_participant_code','cs_participant_uuid','cs_study_id','cs_site_id','cs_task_id','cs_run_number','cs_session_id','cs_enrollment_id']
+ 
+ def annotated_csv(original,metadata,extension):
+     """Analysis-ready derivative; never modifies the UXF source file."""
+@@ -630,7 +642,7 @@ def get_handler(h,path,db_path,decoded_dir,root):
+                     with zipfile.ZipFile(mem,'w',compression=zipfile.ZIP_DEFLATED) as z:
+                         for e in enrs:
+                             for run in e['runs']:
+-                                all_runs.append({'study_id':e['study_id'],'site_id':e['site_id'],'participant_uuid':e['participant_uuid'],
++                                all_runs.append({'study_id':e['study_id'],'site_id':e['site_id'],'participant_code':e.get('participant_code') or '','participant_uuid':e['participant_uuid'],
+                                     'enrollment_id':e['enrollment_id'],'task_id':run['task_id'],'repeat_index':run['repeat_index'],
+                                     'session_id':run['session_id'],'status':run['status'],'qc_status':run['qc_status'],
+                                     'qc_flag':run['qc_flag'],'qc_reason':run['qc_reason'],'data_verification':run['verification']})
+@@ -644,11 +656,11 @@ def get_handler(h,path,db_path,decoded_dir,root):
+                                 source_arc=f'{prefix}/source/{rawpath}'
+                                 if source_arc in z.namelist():source_arc=f'{prefix}/source/{r["id"]:06d}_{Path(rawpath).name}'
+                                 z.writestr(source_arc,original)
+-                                meta={'study_id':e['study_id'],'site_id':e['site_id'],'participant_uuid':e['participant_uuid'],
++                                meta={'study_id':e['study_id'],'site_id':e['site_id'],'participant_code':e.get('participant_code') or '','participant_uuid':e['participant_uuid'],
+                                     'enrollment_id':e['enrollment_id'],'task_id':r['task_id'],'repeat_index':r['repeat_index'],
+                                     'session_id':r['session_id'],'original_uxf_path':r['uxf_path'],'source_zip_path':source_arc,
+                                     'rows':r['data_rows'],'sha256':r['sha256'],'file_id':r['id']}
+-                                meta_columns={'cs_participant_uuid':e['participant_uuid'],'cs_study_id':e['study_id'],
++                                meta_columns={'cs_participant_code':e.get('participant_code') or '','cs_participant_uuid':e['participant_uuid'],'cs_study_id':e['study_id'],
+                                     'cs_site_id':e['site_id'],'cs_task_id':r['task_id'],'cs_run_number':r['repeat_index'],
+                                     'cs_session_id':r['session_id'],'cs_enrollment_id':e['enrollment_id']}
+                                 annotated=annotated_csv(original,meta_columns,r['uxf_path']) if r['uxf_path'].lower().endswith(('.csv','.tsv')) else None
+@@ -659,7 +671,7 @@ def get_handler(h,path,db_path,decoded_dir,root):
+                                     meta['analysis_ready_zip_path']=annotated_arc
+                                 manifest.append(meta)
+                         z.writestr('manifest.json',json.dumps({'files':manifest,'runs':all_runs,'column_definitions':CS_COLUMNS},indent=2))
+-                        csv_io=io.StringIO();mw=csv.DictWriter(csv_io,fieldnames=['study_id','site_id','participant_uuid','enrollment_id','task_id','repeat_index','session_id','original_uxf_path','source_zip_path','analysis_ready_zip_path','rows','sha256','file_id']);mw.writeheader();mw.writerows(manifest)
++                        csv_io=io.StringIO();mw=csv.DictWriter(csv_io,fieldnames=['study_id','site_id','participant_code','participant_uuid','enrollment_id','task_id','repeat_index','session_id','original_uxf_path','source_zip_path','analysis_ready_zip_path','rows','sha256','file_id']);mw.writeheader();mw.writerows(manifest)
+                         z.writestr('manifest.csv',csv_io.getvalue().encode('utf-8-sig'))
+                     b=mem.getvalue();ct='application/zip';name='connectedspaces_analysis_ready_data.zip'
+                 h.send_response(200);h.send_header('Content-Type',ct);h.send_header('Content-Disposition',f'attachment; filename="{name}"');h.send_header('Content-Length',str(len(b)));h.send_header('Cache-Control','no-store');h.end_headers();h.wfile.write(b)
+@@ -812,7 +824,7 @@ def post_handler(h,path,length,db_path,decoded_dir,root):
+                     db.execute('INSERT INTO cs_task_runs(session_id,enrollment_id,participant_uuid,study_id,site_id,task_id,repeat_index,started_at) VALUES(?,?,?,?,?,?,?,?)',
+                                (sid,eid,e['participant_uuid'],e['study_id'],e['site_id'],task,repeat,now()))
+                     r=db.execute('SELECT * FROM cs_task_runs WHERE session_id=?',(sid,)).fetchone()
+-                return respond(h,200,{'ok':True,'session_id':r['session_id'],'participant_uuid':e['participant_uuid'],'study_id':e['study_id'],'site_id':e['site_id'],'task_id':task,'module_id':task,'repeat_index':r['repeat_index'],'enrollment_id':eid}) or True
++                return respond(h,200,{'ok':True,'session_id':r['session_id'],'participant_uuid':e['participant_uuid'],'participant_code':e.get('participant_code') or '','study_id':e['study_id'],'site_id':e['site_id'],'task_id':task,'module_id':task,'repeat_index':r['repeat_index'],'enrollment_id':eid}) or True
+             if path in ('/api/v2/task/finish','/api/v2/task/exit'):
+                 if u['role']!='participant':raise PermissionError('Participant login required')
+                 sid=str(data.get('session_id',''))
+@@ -860,6 +872,25 @@ def post_handler(h,path,length,db_path,decoded_dir,root):
+                 db.execute('INSERT INTO cs_data_verification_history(session_id,enrollment_id,actor,action,file_count,fingerprint,created_at) VALUES(?,?,?,?,?,?,?)',
+                            (session,eid,u['login'],action,evidence['files'],evidence['fingerprint'],now()))
+                 return respond(h,200,{'ok':True,'verification':action,'files':evidence['files']}) or True
++            if path=='/api/v2/enrollment/code':
++                require_staff(u)
++                e=enrollment_by_id(db,u,str(data.get('enrollment_id','')))
++                if not e:raise PermissionError('Enrollment unavailable for this site')
++                code=str(data.get('participant_code','')).strip()
++                if not PARTICIPANT_CODE_RE.fullmatch(code):
++                    raise ValueError('Participant codes are 1-40 letters, digits, - or _, starting with a letter or digit')
++                current=e.get('participant_code') or ''
++                if code==current:return respond(h,200,{'ok':True,'participant_code':code}) or True
++                # A code may be assigned at any time, but not changed once a task run exists:
++                # those runs' data are already saved under the old code.
++                if current and db.execute('SELECT 1 FROM cs_task_runs WHERE enrollment_id=? LIMIT 1',(e['enrollment_id'],)).fetchone():
++                    raise ValueError('The participant code cannot be changed after a task has been started')
++                if db.execute('SELECT 1 FROM cs_enrollments WHERE study_id=? AND site_id=? AND participant_code=? AND enrollment_id<>?',
++                              (e['study_id'],e['site_id'],code,e['enrollment_id'])).fetchone():
++                    raise ValueError(f"Code {code} is already used at site {e['site_id']} in this study")
++                db.execute('UPDATE cs_enrollments SET participant_code=?,participant_code_set_by=?,participant_code_set_at=? WHERE enrollment_id=?',
++                           (code,u['login'],now(),e['enrollment_id']))
++                return respond(h,200,{'ok':True,'participant_code':code}) or True
+             if path=='/api/v2/qc':
+                 require_staff(u)
+                 e=enrollment_by_id(db,u,str(data.get('enrollment_id','')))

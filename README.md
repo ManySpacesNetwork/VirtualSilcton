@@ -17,22 +17,27 @@ Route order is randomized per participant. The routes are configured per build i
 The task is launched by the ConnectedSpaces portal, which loads the WebGL build inside its `player.html` page:
 
 ```
-player.html?module=<task>&participant_id=<UUID>&study_id=<id>&site_id=<id>&session_id=run-<id>&task=<task>
+player.html?module=<task>&participant_id=<UUID>&participant_code=<code>&run=<n>&study_id=<id>&site_id=<id>&session_id=run-<id>&task=<task>
 ```
 
 `ConnectedSpacesLauncher` reads these values from the page URL at startup. Nothing is typed in Unity: the UXF startup form is never shown. Instead a splash screen confirms
 
 - the program name and version
 - whether the task was launched from the ManySpaces study website, or **TESTING**
-- the participant ID and site
+- the participant code, ConnectedSpaces ID, site and run
 - the control scheme (with key/mouse instructions) and movement speeds
 
 and the participant clicks **Start** (or presses Enter/Space).
 
 | Launch | Participant ID used by UXF |
 |--------|-----------|
-| `participant_id` present | The ConnectedSpaces UUID, unchanged. `study_id`, `site_id`, `session_id`, `task`, `module` are saved as participant details. Missing study/site/session values are listed on the splash screen. |
+| `participant_id` + `participant_code` | The experimenter-assigned code (e.g. `UTA-017`). |
+| `participant_id` only | The ConnectedSpaces UUID; the splash screen warns that no code was assigned. |
 | No `participant_id` (Unity Editor, local builds, ConnectedSpaces QA preview) | `TESTING_<timestamp>`; the splash screen says TESTING and `launch_source` is `testing` in participant details. |
+
+`run` (the ConnectedSpaces run number) becomes the UXF session number, so repeat runs save to `S001`, `S002`, … . The participant code, UUID, run, study, site and session are always saved in `participant_details.csv`.
+
+`participant_code` and `run` need a small ConnectedSpaces change (experimenters assign codes per enrollment): see [docs/connectedspaces/](docs/connectedspaces/README.md). Until it is applied, ConnectedSpaces launches use the UUID and run 1.
 
 The build also reports to ConnectedSpaces through `window.ConnectedSpacesBridge` (`Assets/Plugins/WebGL/ConnectedSpaces.jslib`): a `task_status` event with the movement settings and route order when the session starts, and `task_complete` when it ends.
 
@@ -65,7 +70,7 @@ Invalid or out-of-range values are ignored (with a warning) and the next source 
 UXF sends data via HTTP POST to `https://manyspaces.psych.gatech.edu/api/live-collection/dataProxy`. Inside ConnectedSpaces, `player.html` intercepts these requests and stores the original files against the study / site / participant / run. Files are organized as:
 
 ```
-Silcton / ParticipantID / S001 / [data files]
+Silcton / ParticipantCode / S00<run> / [data files]
 ```
 
 ### Data files
@@ -74,7 +79,7 @@ Silcton / ParticipantID / S001 / [data files]
 | `trial_results.csv` | Per-trial outcome data, including the movement settings |
 | `trackers/player_N_movement_T00X.csv` | Frame-by-frame position and rotation for each route trial |
 | `trackers/player_N_angles_T00X.csv` | Pointing responses (pointing trial) |
-| `participant_details.csv` | Participant ID and ConnectedSpaces study / site / session |
+| `participant_details.csv` | Participant code, ConnectedSpaces UUID, run, study, site, session |
 | `session_info/` | Session log, settings, participant details |
 
 ## Setup
