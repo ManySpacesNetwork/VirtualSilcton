@@ -207,7 +207,10 @@ public static class SilctonSettings
         object fileTurnRaw = Raw(json, "turn_speed");
         float? fileTurn = null;
         if (fileTurnRaw != null && fileScheme != r.controls)
-            r.warnings.Add($"{SourceFile} turn_speed is for '{Name(fileScheme)}' but the launch URL selected '{Name(r.controls)}'; using the default turn_speed");
+        {
+            if (!urlTurn.HasValue)
+                r.warnings.Add($"{SourceFile} turn_speed is for '{Name(fileScheme)}' but the launch URL selected '{Name(r.controls)}'; using the default turn_speed");
+        }
         else
             fileTurn = ParseFloat(fileTurnRaw, "turn_speed", SourceFile, MaxTurn(r.controls), r);
 
