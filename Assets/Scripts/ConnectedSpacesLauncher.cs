@@ -40,6 +40,7 @@ public class ConnectedSpacesLauncher : MonoBehaviour
     Session session;
     UIController ui;
     bool showSplash;
+    bool switchingLanguage;
     bool started;
     List<string> launchProblems = new List<string>();
 
@@ -103,15 +104,35 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         while (!SilctonSettings.IsLoaded) yield return null;
         // Participant-facing text in the researcher-set language.
         yield return SilctonStrings.Load(SilctonSettings.Current.language);
+        yield return SilctonStrings.LoadAvailable(); // languages offered on the splash screen
         yield return null; // let every Start() (including UXF's) run first
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         showSplash = true;
     }
 
+    /// <summary>Language picked on the splash screen; recorded with language_source "splash".</summary>
+    IEnumerator SelectLanguage(string code)
+    {
+        if (switchingLanguage || code == SilctonStrings.Language) yield break;
+        switchingLanguage = true;
+        yield return SilctonStrings.Load(code);
+        SilctonSettings.Current.language = SilctonStrings.Language;
+        SilctonSettings.Current.languageSource = "splash";
+        switchingLanguage = false;
+    }
+
+    void StepLanguage(int step)
+    {
+        var langs = SilctonStrings.Available;
+        if (langs.Count < 2) return;
+        int i = langs.FindIndex(l => l.code == SilctonStrings.Language);
+        StartCoroutine(SelectLanguage(langs[((i < 0 ? 0 : i) + step + langs.Count) % langs.Count].code));
+    }
+
     void StartSession()
     {
-        if (started) return;
+        if (started || switchingLanguage) return;
         started = true;
         showSplash = false;
 
@@ -150,7 +171,7 @@ public class ConnectedSpacesLauncher : MonoBehaviour
 
     // ------------------------------------------------------------------ splash screen
 
-    GUIStyle titleStyle, subtitleStyle, okStyle, warnStyle, labelStyle, valueStyle, noteStyle, buttonStyle;
+    GUIStyle titleStyle, subtitleStyle, okStyle, warnStyle, labelStyle, valueStyle, noteStyle, buttonStyle, languageStyle, languageOnStyle;
     const float DesignHeight = 900f;
     static readonly Color Background = new Color(0.137f, 0.122f, 0.125f, 1f); // #231F20, as the WebGL template
     static readonly Color Ok = new Color(0.45f, 0.78f, 0.62f);
@@ -168,6 +189,11 @@ public class ConnectedSpacesLauncher : MonoBehaviour
             e.Use();
             StartSession();
             return;
+        }
+        if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.LeftArrow || e.keyCode == KeyCode.RightArrow))
+        {
+            e.Use();
+            StepLanguage(e.keyCode == KeyCode.RightArrow ? 1 : -1);
         }
 
         BuildStyles();
@@ -189,7 +215,7 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         GUILayout.Space(28);
 
         if (IsHostedLaunch) GUILayout.Label("Launched from the ManySpaces study website", okStyle);
-        else GUILayout.Label("TESTING — not launched from the ManySpaces study website.\nData will be saved under a TESTING participant ID.", warnStyle);
+        else GUILayout.Label("TESTING: not launched from the ManySpaces study website.\nData will be saved under a TESTING participant ID.", warnStyle);
         GUILayout.Space(18);
 
         if (IsHostedLaunch)
@@ -198,7 +224,8 @@ public class ConnectedSpacesLauncher : MonoBehaviour
             GUILayout.Label("ConnectedSpaces ID " + Launch.ParticipantId, noteStyle);
         }
         else Row("Participant", TestingPrefix);
-        Row("Site", Launch.SiteId ?? (IsHostedLaunch ? "(not provided)" : "—"));
+        Row("Site", Launch.SiteId ?? (IsHostedLaunch ? "(not provided)" : "-"));
+        LanguageRow();
         if (IsHostedLaunch) Row("Run", (Launch.Run ?? 1).ToString());
         GUILayout.Space(18);
 
@@ -215,7 +242,6 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         }
         GUILayout.Label($"Walking speed {s.moveSpeed:0.##}    Turning speed {s.turnSpeed:0.###} " +
                         (s.IsKeyboard ? "°/s" : "(mouse sensitivity)"), noteStyle);
-        GUILayout.Label($"Language {SilctonStrings.LanguageName} ({SilctonStrings.Language})", noteStyle);
 
         foreach (string problem in launchProblems) GUILayout.Label(problem, warnStyle);
         foreach (string problem in SilctonStrings.Warnings) GUILayout.Label("Text: " + problem, warnStyle);
@@ -230,6 +256,25 @@ public class ConnectedSpacesLauncher : MonoBehaviour
 
         GUILayout.EndArea();
         GUI.matrix = Matrix4x4.identity;
+    }
+
+    // Language buttons (or just the language name if only one is available).
+    void LanguageRow()
+    {
+        var langs = SilctonStrings.Available;
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(SilctonStrings.Get("splash_language"), labelStyle, GUILayout.Width(190));
+        if (langs.Count < 2) GUILayout.Label(SilctonStrings.LanguageName, valueStyle);
+        else
+            foreach (var lang in langs)
+            {
+                bool current = lang.code == SilctonStrings.Language;
+                if (GUILayout.Button(lang.name, current ? languageOnStyle : languageStyle, GUILayout.Height(36)) && !current)
+                    StartCoroutine(SelectLanguage(lang.code));
+            }
+        GUILayout.FlexibleSpace();
+        GUILayout.EndHorizontal();
+        if (langs.Count >= 2) GUILayout.Label(SilctonStrings.Get("splash_language_keys"), noteStyle);
     }
 
     void Row(string label, string value)
@@ -258,6 +303,11 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         noteStyle = Label(18, Muted);
         noteStyle.padding.left = 190;
         buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 24, fontStyle = FontStyle.Bold };
+        languageStyle = new GUIStyle(GUI.skin.button) { fontSize = 18, padding = new RectOffset(14, 14, 6, 6) };
+        languageStyle.normal.textColor = Muted;
+        languageOnStyle = new GUIStyle(languageStyle) { fontStyle = FontStyle.Bold };
+        languageOnStyle.normal.textColor = Ok;
+        languageOnStyle.normal.background = languageOnStyle.active.background;
     }
 }
 

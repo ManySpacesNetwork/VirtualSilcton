@@ -16,6 +16,8 @@
   "trial_complete": "You have completed this trial. \nYou will now move to the next route.",
   "return_to_start": "You have reached the end of the path. \n\nPlease now return to the start.",
   "experiment_complete": "Experiment Complete!\n\nPlease press the \"esc\" key and click \nexit experiment.",
+  "splash_language": "Language",
+  "splash_language_keys": "Left / Right arrows: change language",
   "splash_controls": "Controls",
   "controls_keyboard": "Keyboard only",
   "controls_keyboard_help": "Up arrow or W: walk forward    Down arrow or S: walk back\nLeft / Right arrows or A / D: turn",

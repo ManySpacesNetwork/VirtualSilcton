@@ -56,6 +56,8 @@ public static class SilctonStrings
         { "return_to_start", "You have reached the end of the path. \n\nPlease now return to the start." },
         { "experiment_complete", "Experiment Complete!\n\nPlease press the \"esc\" key and click \nexit experiment." },
 
+        { "splash_language", "Language" },
+        { "splash_language_keys", "Left / Right arrows: change language" },
         { "splash_controls", "Controls" },
         { "controls_keyboard", "Keyboard only" },
         { "controls_keyboard_help", "Up arrow or W: walk forward    Down arrow or S: walk back\nLeft / Right arrows or A / D: turn" },
@@ -96,6 +98,76 @@ public static class SilctonStrings
 
     public static string BuildingName(int index) =>
         index >= 0 && index < BuildingIds.Length ? BuildingName(BuildingIds[index]) : "?";
+
+    public const string IndexFileName = "languages.json";
+
+    public struct LanguageOption { public string code; public string name; }
+
+    /// <summary>Languages offered on the splash screen (always includes the current one).</summary>
+    public static readonly List<LanguageOption> Available = new List<LanguageOption>();
+
+    /// <summary>
+    /// Finds the languages that can be chosen: every Silcton-Strings/*.json file when the folder can be
+    /// listed (Editor, desktop), otherwise the index Silcton-Strings/languages.json, which is rewritten
+    /// at every build and can be edited by hand: [{"code": "es", "name": "Español"}, ...].
+    /// </summary>
+    public static IEnumerator LoadAvailable()
+    {
+        Available.Clear();
+        string folder = Application.streamingAssetsPath + "/" + FolderName;
+        if (!folder.Contains("://") && Directory.Exists(folder))
+        {
+            foreach (string file in Directory.GetFiles(folder, "*.json"))
+            {
+                if (Path.GetFileName(file) == IndexFileName) continue;
+                string text = null;
+                try { text = File.ReadAllText(file); } catch (Exception) { }
+                AddAvailable(Path.GetFileNameWithoutExtension(file), NameIn(text));
+            }
+        }
+        else
+        {
+            using (UnityWebRequest request = UnityWebRequest.Get(folder + "/" + IndexFileName))
+            {
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success) ParseIndex(request.downloadHandler.text);
+            }
+        }
+        AddAvailable(Language, LanguageName);
+        Available.Sort((a, b) => a.code == b.code ? 0 : a.code == DefaultLanguage ? -1 : b.code == DefaultLanguage ? 1 : string.CompareOrdinal(a.code, b.code));
+    }
+
+    /// <summary>Reads a languages.json index into Available.</summary>
+    public static void ParseIndex(string json)
+    {
+        List<object> items = null;
+        try { items = MiniJSON.Json.Deserialize(json) as List<object>; } catch (Exception) { }
+        if (items == null) return;
+        foreach (object item in items)
+        {
+            if (item is string code) AddAvailable(code, null);
+            else if (item is Dictionary<string, object> d && d.TryGetValue("code", out object c) && c is string cs)
+                AddAvailable(cs, d.TryGetValue("name", out object n) ? n as string : null);
+        }
+    }
+
+    /// <summary>The language_name in a strings file, or null.</summary>
+    public static string NameIn(string json)
+    {
+        try
+        {
+            return MiniJSON.Json.Deserialize(json) is Dictionary<string, object> d &&
+                   d.TryGetValue("language_name", out object n) && n is string s && s.Trim().Length > 0 ? s.Trim() : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    static void AddAvailable(string code, string name)
+    {
+        if (string.IsNullOrEmpty(code) || !Regex.IsMatch(code, "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")) return;
+        if (Available.Exists(l => l.code == code)) return;
+        Available.Add(new LanguageOption { code = code, name = string.IsNullOrEmpty(name) ? code : name });
+    }
 
     /// <summary>Loads the strings file for a language. Synchronous except on WebGL.</summary>
     public static IEnumerator Load(string language)

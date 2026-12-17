@@ -69,25 +69,21 @@ Invalid or out-of-range values are ignored (with a warning) and the next source 
 
 Participant-facing text can be shown in another language: the building names (on the signs and in the pointing task), the on-screen messages, and the controls and Start button on the splash screen. Experimenter details on the splash screen stay in English.
 
-**Choose the language** with `"language": "es"` in `Silcton-Settings.json`, or `&lang=es` on the launch link (the link wins). The default is `en`.
+**Choose the language** with `"language": "es"` in `Silcton-Settings.json`, or `&lang=es` on the launch link (the link wins). The default is `en`. The splash screen then offers every available language as a button (or Left / Right arrows), so it can also be changed just before Start; that choice is recorded with `language_source` = `splash`.
 
-**Add a language:** copy `Assets/StreamingAssets/Silcton-Strings/en.json` to `<code>.json` (e.g. `es.json`) and translate every value. In a finished build, add the file to the build's `StreamingAssets/Silcton-Strings/` folder and re-zip; no rebuild is needed.
-- Keep `{0}` in `point_to`; it is replaced by the building name (e.g. `"Señala {0}"`).
+**Add a language:** copy `Assets/StreamingAssets/Silcton-Strings/en.json` to `<code>.json` (e.g. `es.json`) and translate every value. The splash screen's list, `Silcton-Strings/languages.json`, is rewritten at every build (or via **Silcton → Languages → Update language list**). To add a language to a finished build, put the file in the build's `StreamingAssets/Silcton-Strings/` folder, add `{ "code": "es", "name": "Español" }` to its `languages.json`, and re-zip; no rebuild is needed.
+- `point_to` replaces the pointing task's "Point to …"; keep `{0}`, which becomes the building name (e.g. `"Señala {0}"`).
 - Don't change the keys or building IDs. The data record building *indices*, so results from different languages line up.
 - Any missing text falls back to English, and the splash screen lists what's missing.
 - Fonts: accented Latin, Greek and Cyrillic work as is. Chinese, Japanese, Korean, Arabic or Hebrew need an extra font (and right-to-left handling for Arabic and Hebrew).
 
 **Recorded** in `session_info/settings.json` (`language`, `language_source`, `language_name`, `strings_file_loaded`, `strings_warnings`) and as a `language` column in `trial_results.csv`.
 
-### Building-name signs (one-time setup in the Unity editor)
+### Building-name signs
 
-The original signs are black 3D letters inside the town model, so they can't change language. They are replaced by live-text signs (`BuildingSign` component):
+The original signs are black 3D letters inside the town model, so they can't change language. Each is covered by a live-text sign (`BuildingSign`, under *Translated Building Signs* in every route scene and the pointing scene) at the same position, facing and letter height, fitted to the original lettering's width; longer names shrink to fit. The original letters are hidden only while the task runs, and the sign boards and their arrows are unchanged.
 
-1. Open `Silcton_A_Arrows_Standalone` and choose **Silcton → Signs → Add building signs to this scene**. Eight signs appear above the building markers, under *Translated Building Signs*.
-2. For each sign: move, rotate and size it over the original lettering, then drag the original letter objects into its **Hide Originals** list. They stay visible in the editor for lining up, and are hidden when the task runs. If the letters can't be selected separately from the building, turn on the sign's **Backing** child to cover them.
-3. Save, then choose **Silcton → Signs → Copy building signs to the other Silcton scenes**. The signs, and the originals they hide, are copied to B, C1, C2 and Pointing (all five share the same town). The report lists anything it couldn't find.
-
-Until this is done, the signs show the original English lettering; everything else is already translated.
+The signs were placed automatically with **Silcton → Signs → Place building signs automatically (all scenes)**, which finds the original letter meshes (`BATTY_HOUSE1`, …), measures them and saves all five scenes. Run it again if the town model changes. To adjust a sign by hand, move it in one scene and use **Silcton → Signs → Copy building signs to the other Silcton scenes**.
 
 ## Data collection
 
@@ -169,7 +165,9 @@ Assets/
 │   ├── Silcton-Settings.json       # Per-build settings
 │   └── Silcton-Strings/            # Text per language (en.json = template)
 ├── Editor/
-│   └── SilctonSignTools.cs         # Silcton → Signs menu (add / copy signs)
+│   ├── SilctonSignAutoPlace.cs     # Silcton → Signs → place signs automatically
+│   ├── SilctonSignTools.cs         # Silcton → Signs menu (add / copy signs by hand)
+│   └── SilctonLanguageIndex.cs     # Writes languages.json before each build
 ├── WebGLTemplates/
 │   └── ManySpaces/                 # Custom WebGL template (stand-alone hosting)
 └── UXF/                            # Unity Experiment Framework
