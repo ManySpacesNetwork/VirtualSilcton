@@ -43,14 +43,16 @@ and the participant clicks **Start** (or presses Enter/Space).
 The build also reports to ConnectedSpaces through `window.ConnectedSpacesBridge` (`Assets/Plugins/WebGL/ConnectedSpaces.jslib`): a `task_status` event with the movement settings and route order when the session starts, and `task_complete` when it ends.
 
 ### Importing the build into ConnectedSpaces
-Zip the **contents** of the WebGL build folder so `Build/` and `StreamingAssets/` are at the top level of the ZIP (ConnectedSpaces serves `StreamingAssets` from the task's root). Brotli-compressed builds are supported.
+Every WebGL build also writes **`<build folder>.zip`** next to the build folder (e.g. `ConnectedSpaces_Silcton.zip`): upload that one. It holds the folder's **contents**, so `Build/` and `StreamingAssets/` are at the top level of the ZIP, where ConnectedSpaces looks for `StreamingAssets`. A ZIP of the folder itself still starts, but without the settings file and language files: default speeds and controls, English only, and no language picker on the splash screen. Brotli-compressed builds are supported.
+
+After editing files in a finished build's `StreamingAssets/`, remake the ZIP with **Silcton → Build → Make upload ZIP from a WebGL build folder…**.
 
 ## Movement settings (researcher-set)
 
 Control scheme, walking speed and turning speed are set by the researcher, never by the participant. Each value is resolved independently, highest priority first:
 
 1. **Launch-URL parameters** — `&controls=…&move_speed=…&turn_speed=…` (requires ConnectedSpaces to add them to the launch link)
-2. **`Assets/StreamingAssets/Silcton-Settings.json`** — per-build defaults; edit the file in the built `StreamingAssets/` folder and re-zip, no rebuild needed
+2. **`Assets/StreamingAssets/Silcton-Settings.json`** — per-build defaults; edit the file in the built `StreamingAssets/` folder and remake the upload ZIP (see above), no rebuild needed
 3. **Built-in defaults** — `mouse_keyboard`, `5`, `0.1`
 
 | Setting | Values |
@@ -76,7 +78,7 @@ Participant-facing text can be shown in another language: the building names (on
 
 **Choose the language** with `"language": "es"` in `Silcton-Settings.json`, or `&lang=es` on the launch link (the link wins). The default is `en`. The splash screen then offers every available language as a button (or Left / Right arrows), so it can also be changed just before Start; that choice is recorded with `language_source` = `splash`.
 
-**Add a language:** copy `Assets/StreamingAssets/Silcton-Strings/en.json` to `<code>.json` (e.g. `es.json`) and translate every value. The splash screen's list, `Silcton-Strings/languages.json`, is rewritten at every build (or via **Silcton → Languages → Update language list**). To add a language to a finished build, put the file in the build's `StreamingAssets/Silcton-Strings/` folder, add `{ "code": "es", "name": "Español" }` to its `languages.json`, and re-zip; no rebuild is needed.
+**Add a language:** copy `Assets/StreamingAssets/Silcton-Strings/en.json` to `<code>.json` (e.g. `es.json`) and translate every value. The splash screen's list, `Silcton-Strings/languages.json`, is rewritten at every build (or via **Silcton → Languages → Update language list**). To add a language to a finished build, put the file in the build's `StreamingAssets/Silcton-Strings/` folder, add `{ "code": "es", "name": "Español" }` to its `languages.json`, and remake the upload ZIP; no rebuild is needed.
 - `point_to` replaces the pointing task's "Point to …"; keep `{0}`, which becomes the building name (e.g. `"Señale: {0}"`).
 - Sign text is shown in capitals; Turkish (and Azerbaijani) use their own rule for i → İ.
 - Don't change the keys or building IDs. The data record building *indices*, so results from different languages line up.
@@ -151,7 +153,7 @@ Route scenes must be in Build Settings; unknown scene names fall back to the val
 ### Building
 1. Open **Build Settings** → select **WebGL**
 2. In **Player Settings → Resolution and Presentation**, select the **ManySpaces** WebGL template (used only when the build is hosted on its own; ConnectedSpaces uses its own page)
-3. Build, then zip the build folder contents for ConnectedSpaces (see above)
+3. Build; upload the `<build folder>.zip` made next to it to ConnectedSpaces (see above)
 
 ### Local testing
 - **In ConnectedSpaces:** import the ZIP in the Task Library, add Silcton to a study, and start it for a test participant. Check the "Local UXF uploads" counter.
@@ -189,7 +191,8 @@ Assets/
 ├── Editor/
 │   ├── SilctonSignAutoPlace.cs     # Silcton → Signs → place signs automatically
 │   ├── SilctonSignTools.cs         # Silcton → Signs menu (add / copy signs by hand)
-│   └── SilctonLanguageIndex.cs     # Writes languages.json before each build
+│   ├── SilctonLanguageIndex.cs     # Writes languages.json before each build
+│   └── SilctonUploadZip.cs         # Writes the ConnectedSpaces upload ZIP after each WebGL build
 ├── WebGLTemplates/
 │   └── ManySpaces/                 # Custom WebGL template (stand-alone hosting)
 └── UXF/                            # Unity Experiment Framework
