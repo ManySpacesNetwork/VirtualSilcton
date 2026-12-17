@@ -97,3 +97,14 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# ----- ManySpaces / VirtualSilcton -----
+# UXF local data output written to the project root during Editor test runs
+/Silcton-Settings/
+/Silcton/
+
+# Google Drive / Windows folder metadata (and the .meta files Unity makes for them)
+desktop.ini
+desktop.ini.meta
+desktop_*.ini
+desktop_*.ini.meta
