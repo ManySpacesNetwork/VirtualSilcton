@@ -11,15 +11,19 @@ using UXF.UI;
 /// from the ConnectedSpaces (ManySpaces website) launch URL; nothing is typed in Unity.
 ///
 /// ConnectedSpaces opens
-///   player.html?module=..&amp;participant_id=..&amp;study_id=..&amp;site_id=..&amp;session_id=..&amp;task=..
+///   player.html?module=..&amp;participant_id=..&amp;participant_code=..&amp;run=..&amp;study_id=..&amp;site_id=..&amp;session_id=..&amp;task=..
 /// and loads this WebGL build inside that page, so Application.absoluteURL carries those values.
+/// (participant_code and run need the ConnectedSpaces change in docs/connectedspaces/.)
 ///
 /// The splash screen shows the program name, whether the launch came from ConnectedSpaces,
-/// the participant ID and site, and the control scheme, and waits for Start (button, Enter or Space).
+/// the participant code, site and run, and the control scheme, and waits for Start (button, Enter or Space).
 ///
-///   participant_id present -> the UXF session uses the ConnectedSpaces UUID as the participant ID.
-///   no participant_id      -> TESTING: participant ID "TESTING_&lt;timestamp&gt;" (Editor, local builds,
-///                             ConnectedSpaces QA preview).
+///   participant_id + participant_code -> UXF participant ID = experimenter-assigned code (e.g. UTA-017)
+///   participant_id only               -> UXF participant ID = ConnectedSpaces UUID (flagged on the splash)
+///   run                               -> UXF session number (S001, S002, ...); 1 if absent
+///   no participant_id                 -> TESTING: participant ID "TESTING_&lt;timestamp&gt;" (Editor, local
+///                                        builds, ConnectedSpaces QA preview).
+/// The UUID, code, run, study, site and session are always saved in participant_details.
 ///
 /// Created automatically after the first scene loads; no scene setup is needed.
 /// </summary>
@@ -66,10 +70,14 @@ public class ConnectedSpacesLauncher : MonoBehaviour
             if (Launch.SiteId == null) launchProblems.Add("No site in the launch link.");
             if (Launch.StudyId == null) launchProblems.Add("No study in the launch link.");
             if (Launch.SessionId == null) launchProblems.Add("No session in the launch link.");
-            if (Launch.SafeParticipantId != Launch.ParticipantId)
-                launchProblems.Add("Participant ID contains unusual characters; saved as " + Launch.SafeParticipantId + ".");
-            Debug.Log($"[ConnectedSpaces] Launch: participant {Launch.ParticipantId}, study {Launch.StudyId}, " +
-                      $"site {Launch.SiteId}, session {Launch.SessionId}.");
+            if (Launch.ParticipantCode == null)
+                launchProblems.Add("No participant code assigned by the experimenter; data will be saved under the ConnectedSpaces ID.");
+            else if (Launch.SafeParticipantCode != Launch.ParticipantCode)
+                launchProblems.Add("Participant code contains unusual characters; saved as " + Launch.SafeParticipantCode + ".");
+            if (Launch.Get("run") != null && Launch.Run == null)
+                launchProblems.Add("Run number '" + Launch.Get("run") + "' is not valid; saved as session 1.");
+            Debug.Log($"[ConnectedSpaces] Launch: code {Launch.ParticipantCode}, participant {Launch.ParticipantId}, " +
+                      $"study {Launch.StudyId}, site {Launch.SiteId}, session {Launch.SessionId}, run {Launch.Run}.");
         }
         else
         {
@@ -107,11 +115,16 @@ public class ConnectedSpacesLauncher : MonoBehaviour
 
         string experiment = ui != null && !string.IsNullOrEmpty(ui.experimentName) ? ui.experimentName : "Silcton";
         string ppid;
+        int sessionNumber = 1;
         var details = new Dictionary<string, object>();
 
         if (IsHostedLaunch)
         {
-            ppid = Launch.SafeParticipantId;
+            // Experimenter-assigned code if ConnectedSpaces sent one, else its participant UUID.
+            ppid = Launch.ParticipantCode != null ? Launch.SafeParticipantCode : Launch.SafeParticipantId;
+            // ConnectedSpaces run number -> UXF session folder (S001, S002, ...), so repeat
+            // runs of the same participant never share a folder.
+            sessionNumber = Launch.Run ?? 1;
             details["launch_source"] = "connectedspaces";
         }
         else
@@ -119,7 +132,9 @@ public class ConnectedSpacesLauncher : MonoBehaviour
             ppid = $"{TestingPrefix}_{DateTime.Now:yyyy-MM-dd-HH-mm-ss}";
             details["launch_source"] = "testing";
         }
-        details["participant_id"] = Launch.ParticipantId ?? string.Empty;
+        details["participant_code"] = Launch.ParticipantCode ?? string.Empty;
+        details["participant_uuid"] = Launch.ParticipantId ?? string.Empty;
+        details["run"] = Launch.Run.HasValue ? Launch.Run.Value.ToString() : string.Empty;
         details["study_id"] = Launch.StudyId ?? string.Empty;
         details["site_id"] = Launch.SiteId ?? string.Empty;
         details["session_id"] = Launch.SessionId ?? string.Empty;
@@ -127,8 +142,8 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         details["module"] = Launch.Module ?? string.Empty;
         details["launch_problems"] = string.Join(" | ", launchProblems);
 
-        Debug.Log($"[ConnectedSpaces] Starting session {experiment}/{ppid}.");
-        session.Begin(experiment, ppid, 1, details);
+        Debug.Log($"[ConnectedSpaces] Starting session {experiment}/{ppid}/S{sessionNumber:000}.");
+        session.Begin(experiment, ppid, sessionNumber, details);
     }
 
     // ------------------------------------------------------------------ splash screen
@@ -175,8 +190,14 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         else GUILayout.Label("TESTING — not launched from the ManySpaces study website.\nData will be saved under a TESTING participant ID.", warnStyle);
         GUILayout.Space(18);
 
-        Row("Participant ID", IsHostedLaunch ? Launch.ParticipantId : TestingPrefix);
+        if (IsHostedLaunch)
+        {
+            Row("Participant", Launch.ParticipantCode ?? "(no code assigned)");
+            GUILayout.Label("ConnectedSpaces ID " + Launch.ParticipantId, noteStyle);
+        }
+        else Row("Participant", TestingPrefix);
         Row("Site", Launch.SiteId ?? (IsHostedLaunch ? "(not provided)" : "—"));
+        if (IsHostedLaunch) Row("Run", (Launch.Run ?? 1).ToString());
         GUILayout.Space(18);
 
         SilctonSettings.Resolved s = SilctonSettings.Current;
@@ -252,16 +273,25 @@ public class LaunchInfo
     public bool IsQa => Get("qa") == "1";
     public bool HasParticipant => !string.IsNullOrEmpty(ParticipantId);
 
-    /// <summary>
-    /// Participant ID safe to use as a UXF folder name. ConnectedSpaces UUIDs pass through unchanged.
-    /// </summary>
-    public string SafeParticipantId
+    /// <summary>Experimenter-assigned participant code (e.g. UTA-017), or null.</summary>
+    public string ParticipantCode => Get("participant_code");
+
+    /// <summary>ConnectedSpaces run number for this task (1, 2, ...), or null if absent/invalid.</summary>
+    public int? Run =>
+        int.TryParse(Get("run"), System.Globalization.NumberStyles.None,
+                     System.Globalization.CultureInfo.InvariantCulture, out int n) && n >= 1 && n <= 999
+            ? n : (int?)null;
+
+    /// <summary>ConnectedSpaces participant UUID as a UXF folder name (UUIDs pass through unchanged).</summary>
+    public string SafeParticipantId => Safe(ParticipantId);
+
+    /// <summary>Participant code as a UXF folder name (letters, digits, - and _ pass through unchanged).</summary>
+    public string SafeParticipantCode => Safe(ParticipantCode);
+
+    static string Safe(string id)
     {
-        get
-        {
-            string id = Regex.Replace(ParticipantId ?? string.Empty, "[^A-Za-z0-9_-]", "_");
-            return id.Length > 100 ? id.Substring(0, 100) : id;
-        }
+        id = Regex.Replace(id ?? string.Empty, "[^A-Za-z0-9_-]", "_");
+        return id.Length > 100 ? id.Substring(0, 100) : id;
     }
 
     LaunchInfo(string url, Dictionary<string, string> parameters)
