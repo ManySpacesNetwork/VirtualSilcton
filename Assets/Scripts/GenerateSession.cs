@@ -20,6 +20,7 @@ public class GenerateSession : MonoBehaviour
     public bool randomize_connecting_routes = true;
     public float look_speed = 0.1f;
     public GameObject endUI;
+    bool quitting = false;
     void Start()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -47,10 +48,15 @@ public class GenerateSession : MonoBehaviour
         routeSequence.Add(pointing_scene);
         Block pointing = session.CreateBlock(1);
 
-        // Append timestamp to ensure participant ID is unique even if the same
-        // ID is entered twice (e.g. re-run, typo correction, same ID at two sites)
-        string timestamp = DateTime.Now.ToString("yyyy-MM-dd-HH-mm-ss");
-        session.ppid = $"{session.ppid}_{timestamp}";
+        // Launched from ConnectedSpaces: keep the participant UUID exactly as given, so
+        // UXF data and ConnectedSpaces records match (each run has its own session_id).
+        // Started from the UXF form (Editor / QA preview): append a timestamp so the same
+        // typed ID entered twice (re-run, typo correction, two sites) is still unique.
+        if (!ConnectedSpacesLauncher.IsHostedLaunch)
+        {
+            string timestamp = DateTime.Now.ToString("yyyy-MM-dd-HH-mm-ss");
+            session.ppid = $"{session.ppid}_{timestamp}";
+        }
         Debug.Log(session.ppid);
 
         // Save participant details immediately (including ppid) so they're on
@@ -114,7 +120,18 @@ public class GenerateSession : MonoBehaviour
     
 
     public void Quit()
-    { 
+    {
+        if (quitting) return; // Quit may be bound to onSessionEnd more than once
+        quitting = true;
+
+        // Programmatic end of the task. ConnectedSpaces still asks the participant to
+        // confirm, but its portal can use this event once it listens for it.
+        ConnectedSpacesBridge.Emit("task_complete", new Dictionary<string, object>
+        {
+            { "ppid", Session.instance != null ? Session.instance.ppid : string.Empty },
+            { "totalTrials", Session.instance != null ? Session.instance.Trials.Count() : 0 },
+        });
+
         Instantiate(endUI);
         #if UNITY_STANDALONE
         Application.Quit();
