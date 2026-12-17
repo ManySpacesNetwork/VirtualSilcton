@@ -69,15 +69,20 @@ Invalid or out-of-range values are ignored (with a warning) and the next source 
 
 Participant-facing text can be shown in another language: the building names (on the signs and in the pointing task), the on-screen messages, and the controls and Start button on the splash screen. Experimenter details on the splash screen stay in English.
 
+**Building names.** The eight landmarks have names that work in any language: a made-up name, the same everywhere, plus a translated building type that matches the building ("Pami Church", "Iglesia Pami", "Pami-Kirche", "パミ教会"). The original Silcton names (Batty House, Lynch Station, …) remain the internal IDs; the data record building indices, and each session lists the names it showed. See [docs/building-names.md](docs/building-names.md) for the full table, including the originals.
+
+**Languages included:** English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Turkish, Simplified Chinese and Japanese. English is final; the other nine are drafts written with Claude, marked as such in their `_note`. Have a native speaker check each before use. Chinese and Japanese also need a font added before they display (see Fonts below).
+
 **Choose the language** with `"language": "es"` in `Silcton-Settings.json`, or `&lang=es` on the launch link (the link wins). The default is `en`. The splash screen then offers every available language as a button (or Left / Right arrows), so it can also be changed just before Start; that choice is recorded with `language_source` = `splash`.
 
 **Add a language:** copy `Assets/StreamingAssets/Silcton-Strings/en.json` to `<code>.json` (e.g. `es.json`) and translate every value. The splash screen's list, `Silcton-Strings/languages.json`, is rewritten at every build (or via **Silcton → Languages → Update language list**). To add a language to a finished build, put the file in the build's `StreamingAssets/Silcton-Strings/` folder, add `{ "code": "es", "name": "Español" }` to its `languages.json`, and re-zip; no rebuild is needed.
-- `point_to` replaces the pointing task's "Point to …"; keep `{0}`, which becomes the building name (e.g. `"Señala {0}"`).
+- `point_to` replaces the pointing task's "Point to …"; keep `{0}`, which becomes the building name (e.g. `"Señale: {0}"`).
+- Sign text is shown in capitals; Turkish (and Azerbaijani) use their own rule for i → İ.
 - Don't change the keys or building IDs. The data record building *indices*, so results from different languages line up.
 - Any missing text falls back to English, and the splash screen lists what's missing.
-- Fonts: accented Latin, Greek and Cyrillic work as is. Chinese, Japanese, Korean, Arabic or Hebrew need an extra font (and right-to-left handling for Arabic and Hebrew).
+- Fonts: accented Latin, Greek and Cyrillic work as is. The splash screen and on-screen messages use Liberation Sans (`Assets/Resources/Fonts/SilctonUI.ttf`, SIL Open Font License) because Unity's built-in WebGL font has no Cyrillic. Chinese, Japanese, Korean, Arabic or Hebrew need an extra font (and right-to-left handling for Arabic and Hebrew); until one is added, `zh-Hans.json` and `ja.json` will not display correctly.
 
-**Recorded** in `session_info/settings.json` (`language`, `language_source`, `language_name`, `strings_file_loaded`, `strings_warnings`) and as a `language` column in `trial_results.csv`.
+**Recorded** in `session_info/settings.json` (`language`, `language_source`, `language_name`, `strings_file_loaded`, `strings_warnings`, `building_names`, `building_original_names`) and as a `language` column in `trial_results.csv`.
 
 ### Building-name signs
 

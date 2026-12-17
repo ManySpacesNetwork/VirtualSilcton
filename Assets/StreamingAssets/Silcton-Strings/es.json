@@ -1,0 +1,28 @@
+{
+  "_note": "DRAFT translation written with Claude; have a native speaker check it before use. Building names are made-up words (the same in every language) plus a translated building type. See docs/building-names.md.",
+  "language_name": "Español",
+  "buildings": {
+    "batty_house": "Granja Bimo",
+    "lynch_station": "Gasolinera Dapu",
+    "harris_hall": "Fábrica Kepa",
+    "harvey_house": "Casa Monu",
+    "golledge_hall": "Escuela Nuto",
+    "snow_church": "Iglesia Pami",
+    "sauer_center": "Ayuntamiento Semo",
+    "tobler_museum": "Museo Toba"
+  },
+  "point_to": "Señale: {0}",
+  "loading": "Espere, cargando...",
+  "trial_complete": "Ha completado esta parte.\nAhora pasará a la siguiente ruta.",
+  "return_to_start": "Ha llegado al final del camino.\n\nAhora vuelva al punto de partida.",
+  "experiment_complete": "¡Experimento terminado!\n\nPulse la tecla \"Esc\" y haga clic en\nsalir del experimento.",
+  "splash_language": "Idioma",
+  "splash_language_keys": "Flechas izquierda / derecha: cambiar idioma",
+  "splash_controls": "Controles",
+  "controls_keyboard": "Solo teclado",
+  "controls_keyboard_help": "Flecha arriba o W: avanzar    Flecha abajo o S: retroceder\nFlechas izquierda / derecha o A / D: girar",
+  "controls_mouse_keyboard": "Ratón y teclado",
+  "controls_mouse_keyboard_help": "W A S D: caminar    Ratón: mirar alrededor",
+  "splash_start": "Empezar",
+  "splash_press_enter": "o pulse Enter"
+}

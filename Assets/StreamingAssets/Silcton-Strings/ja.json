@@ -1,0 +1,28 @@
+{
+  "_note": "DRAFT translation written with Claude; have a native speaker check it before use. Building names are made-up words (the same in every language) plus a translated building type. See docs/building-names.md.",
+  "language_name": "日本語",
+  "buildings": {
+    "batty_house": "ビモ農場",
+    "lynch_station": "ダプ・ガソリンスタンド",
+    "harris_hall": "ケパ工場",
+    "harvey_house": "モヌの家",
+    "golledge_hall": "ヌト学校",
+    "snow_church": "パミ教会",
+    "sauer_center": "セモ市役所",
+    "tobler_museum": "トバ博物館"
+  },
+  "point_to": "{0}を指してください",
+  "loading": "読み込み中です。お待ちください…",
+  "trial_complete": "このパートは終了です。\n次のルートに進みます。",
+  "return_to_start": "道の終わりに着きました。\n\nスタート地点に戻ってください。",
+  "experiment_complete": "実験は終了です。\n\n「Esc」キーを押してから、\n「実験を終了」をクリックしてください。",
+  "splash_language": "言語",
+  "splash_language_keys": "左右の矢印キー：言語の切り替え",
+  "splash_controls": "操作方法",
+  "controls_keyboard": "キーボードのみ",
+  "controls_keyboard_help": "上矢印キーまたは W：前進    下矢印キーまたは S：後退\n左右の矢印キーまたは A / D：向きを変える",
+  "controls_mouse_keyboard": "マウスとキーボード",
+  "controls_mouse_keyboard_help": "W A S D：歩く    マウス：見回す",
+  "splash_start": "開始",
+  "splash_press_enter": "または Enter キー"
+}

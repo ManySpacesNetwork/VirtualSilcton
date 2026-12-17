@@ -1,0 +1,28 @@
+{
+  "_note": "DRAFT translation written with Claude; have a native speaker check it before use. Building names are made-up words (the same in every language) plus a translated building type. See docs/building-names.md.",
+  "language_name": "Русский",
+  "buildings": {
+    "batty_house": "Ферма Бимо",
+    "lynch_station": "Заправка Дапу",
+    "harris_hall": "Фабрика Кепа",
+    "harvey_house": "Дом Мону",
+    "golledge_hall": "Школа Нуто",
+    "snow_church": "Церковь Пами",
+    "sauer_center": "Мэрия Семо",
+    "tobler_museum": "Музей Тоба"
+  },
+  "point_to": "Укажите на: {0}",
+  "loading": "Подождите, идёт загрузка...",
+  "trial_complete": "Вы завершили эту часть.\nТеперь вы перейдёте к следующему маршруту.",
+  "return_to_start": "Вы дошли до конца пути.\n\nТеперь вернитесь к началу.",
+  "experiment_complete": "Эксперимент завершён!\n\nНажмите клавишу «Esc» и выберите\n«Выйти из эксперимента».",
+  "splash_language": "Язык",
+  "splash_language_keys": "Стрелки влево / вправо: сменить язык",
+  "splash_controls": "Управление",
+  "controls_keyboard": "Только клавиатура",
+  "controls_keyboard_help": "Стрелка вверх или W: вперёд    Стрелка вниз или S: назад\nСтрелки влево / вправо или A / D: поворот",
+  "controls_mouse_keyboard": "Мышь и клавиатура",
+  "controls_mouse_keyboard_help": "W A S D: ходьба    Мышь: осмотреться",
+  "splash_start": "Начать",
+  "splash_press_enter": "или нажмите Enter"
+}

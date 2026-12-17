@@ -1,7 +1,6 @@
 {
-  "_note": "Silcton text in English. To add a language, copy this file to <code>.json (e.g. es.json), translate every value, and set \"language\": \"<code>\" in Silcton-Settings.json or add &lang=<code> to the launch link. Keep {0} in point_to: it is replaced by the building name. Keys and building IDs must not change.",
-  "language_name": "English",
-  "buildings": {
+  "_note": "Silcton text in English and the template for other languages. To add a language, copy this file to <code>.json (e.g. nl.json), translate every value and set language_name. Keep {0} in point_to: it is replaced by the building name. Keys and building IDs must not change: the IDs (batty_house, ...) are the original Silcton building names and link the data across languages. See docs/building-names.md.",
+  "_original_names": {
     "batty_house": "Batty House",
     "lynch_station": "Lynch Station",
     "harris_hall": "Harris Hall",
@@ -10,6 +9,17 @@
     "snow_church": "Snow Church",
     "sauer_center": "Sauer Center",
     "tobler_museum": "Tobler Museum"
+  },
+  "language_name": "English",
+  "buildings": {
+    "batty_house": "Bimo Farm",
+    "lynch_station": "Dapu Gas Station",
+    "harris_hall": "Kepa Factory",
+    "harvey_house": "Monu House",
+    "golledge_hall": "Nuto School",
+    "snow_church": "Pami Church",
+    "sauer_center": "Semo Town Hall",
+    "tobler_museum": "Toba Museum"
   },
   "point_to": "Point to {0}",
   "loading": "Please wait, loading...",

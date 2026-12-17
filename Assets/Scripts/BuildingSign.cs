@@ -40,7 +40,7 @@ public class BuildingSign : MonoBehaviour
 
     void Refresh()
     {
-        if (text != null) text.text = SilctonStrings.BuildingName(buildingId);
+        if (text != null) text.text = SilctonStrings.SignText(buildingId);
     }
 
     void HideOriginals()
@@ -76,8 +76,8 @@ public class BuildingSign : MonoBehaviour
             {
                 if (this == null) return;
                 if (text == null) text = GetComponent<TextMeshPro>();
-                if (text != null && text.text != SilctonStrings.BuildingName(buildingId))
-                    text.text = SilctonStrings.BuildingName(buildingId);
+                if (text != null && text.text != SilctonStrings.SignText(buildingId))
+                    text.text = SilctonStrings.SignText(buildingId);
             };
     }
 #endif

@@ -1,0 +1,28 @@
+{
+  "_note": "DRAFT translation written with Claude; have a native speaker check it before use. Building names are made-up words (the same in every language) plus a translated building type. See docs/building-names.md.",
+  "language_name": "Français",
+  "buildings": {
+    "batty_house": "Ferme Bimo",
+    "lynch_station": "Station-service Dapu",
+    "harris_hall": "Usine Kepa",
+    "harvey_house": "Maison Monu",
+    "golledge_hall": "École Nuto",
+    "snow_church": "Église Pami",
+    "sauer_center": "Mairie Semo",
+    "tobler_museum": "Musée Toba"
+  },
+  "point_to": "Pointez vers : {0}",
+  "loading": "Veuillez patienter, chargement...",
+  "trial_complete": "Vous avez terminé cette partie.\nVous allez passer au trajet suivant.",
+  "return_to_start": "Vous êtes arrivé au bout du chemin.\n\nVeuillez maintenant revenir au point de départ.",
+  "experiment_complete": "Expérience terminée !\n\nAppuyez sur la touche « Échap » puis cliquez sur\nquitter l'expérience.",
+  "splash_language": "Langue",
+  "splash_language_keys": "Flèches gauche / droite : changer de langue",
+  "splash_controls": "Commandes",
+  "controls_keyboard": "Clavier uniquement",
+  "controls_keyboard_help": "Flèche haut (ou Z en AZERTY, W en QWERTY) : avancer    Flèche bas ou S : reculer\nFlèches gauche / droite (ou Q / D en AZERTY, A / D en QWERTY) : tourner",
+  "controls_mouse_keyboard": "Souris et clavier",
+  "controls_mouse_keyboard_help": "Z Q S D (AZERTY) ou W A S D (QWERTY) : marcher    Souris : regarder autour",
+  "splash_start": "Commencer",
+  "splash_press_enter": "ou appuyez sur Entrée"
+}

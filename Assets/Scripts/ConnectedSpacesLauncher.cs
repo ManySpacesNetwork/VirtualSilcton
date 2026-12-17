@@ -258,7 +258,7 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         GUI.matrix = Matrix4x4.identity;
     }
 
-    // Language buttons (or just the language name if only one is available).
+    // Language picker: < name > (or just the name if only one language is available).
     void LanguageRow()
     {
         var langs = SilctonStrings.Available;
@@ -266,12 +266,11 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         GUILayout.Label(SilctonStrings.Get("splash_language"), labelStyle, GUILayout.Width(190));
         if (langs.Count < 2) GUILayout.Label(SilctonStrings.LanguageName, valueStyle);
         else
-            foreach (var lang in langs)
-            {
-                bool current = lang.code == SilctonStrings.Language;
-                if (GUILayout.Button(lang.name, current ? languageOnStyle : languageStyle, GUILayout.Height(36)) && !current)
-                    StartCoroutine(SelectLanguage(lang.code));
-            }
+        {
+            if (GUILayout.Button("<", languageStyle, GUILayout.Width(44), GUILayout.Height(36))) StepLanguage(-1);
+            GUILayout.Label(SilctonStrings.LanguageName, languageOnStyle, GUILayout.Width(260), GUILayout.Height(36));
+            if (GUILayout.Button(">", languageStyle, GUILayout.Width(44), GUILayout.Height(36))) StepLanguage(1);
+        }
         GUILayout.FlexibleSpace();
         GUILayout.EndHorizontal();
         if (langs.Count >= 2) GUILayout.Label(SilctonStrings.Get("splash_language_keys"), noteStyle);
@@ -288,9 +287,10 @@ public class ConnectedSpacesLauncher : MonoBehaviour
     void BuildStyles()
     {
         if (titleStyle != null) return;
+        Font uiFont = SilctonStrings.UiFont; // covers Cyrillic and Greek; null keeps Unity's font
         GUIStyle Label(int size, Color color, FontStyle font = FontStyle.Normal, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
-            var st = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = font, alignment = anchor, wordWrap = true };
+            var st = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = size, fontStyle = font, alignment = anchor, wordWrap = true };
             st.normal.textColor = color;
             return st;
         }
@@ -302,12 +302,10 @@ public class ConnectedSpacesLauncher : MonoBehaviour
         valueStyle = Label(22, Color.white, FontStyle.Bold);
         noteStyle = Label(18, Muted);
         noteStyle.padding.left = 190;
-        buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 24, fontStyle = FontStyle.Bold };
-        languageStyle = new GUIStyle(GUI.skin.button) { fontSize = 18, padding = new RectOffset(14, 14, 6, 6) };
+        buttonStyle = new GUIStyle(GUI.skin.button) { font = uiFont, fontSize = 24, fontStyle = FontStyle.Bold };
+        languageStyle = new GUIStyle(GUI.skin.button) { font = uiFont, fontSize = 20, fontStyle = FontStyle.Bold };
         languageStyle.normal.textColor = Muted;
-        languageOnStyle = new GUIStyle(languageStyle) { fontStyle = FontStyle.Bold };
-        languageOnStyle.normal.textColor = Ok;
-        languageOnStyle.normal.background = languageOnStyle.active.background;
+        languageOnStyle = Label(22, Ok, FontStyle.Bold, TextAnchor.MiddleCenter);
     }
 }
 

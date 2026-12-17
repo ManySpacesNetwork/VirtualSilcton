@@ -1,0 +1,28 @@
+{
+  "_note": "DRAFT translation written with Claude; have a native speaker check it before use. Building names are made-up words (the same in every language) plus a translated building type. See docs/building-names.md.",
+  "language_name": "简体中文",
+  "buildings": {
+    "batty_house": "比莫农场",
+    "lynch_station": "达普加油站",
+    "harris_hall": "克帕工厂",
+    "harvey_house": "莫努住宅",
+    "golledge_hall": "努托学校",
+    "snow_church": "帕米教堂",
+    "sauer_center": "塞莫市政厅",
+    "tobler_museum": "托巴博物馆"
+  },
+  "point_to": "请指向：{0}",
+  "loading": "请稍候，正在加载…",
+  "trial_complete": "您已完成这一部分。\n接下来将进入下一条路线。",
+  "return_to_start": "您已到达路线终点。\n\n现在请返回起点。",
+  "experiment_complete": "实验结束！\n\n请按\"Esc\"键，然后点击\n退出实验。",
+  "splash_language": "语言",
+  "splash_language_keys": "左 / 右方向键：切换语言",
+  "splash_controls": "操作方式",
+  "controls_keyboard": "仅键盘",
+  "controls_keyboard_help": "上方向键或 W：前进    下方向键或 S：后退\n左 / 右方向键或 A / D：转向",
+  "controls_mouse_keyboard": "鼠标和键盘",
+  "controls_mouse_keyboard_help": "W A S D：行走    鼠标：环顾四周",
+  "splash_start": "开始",
+  "splash_press_enter": "或按 Enter 键"
+}

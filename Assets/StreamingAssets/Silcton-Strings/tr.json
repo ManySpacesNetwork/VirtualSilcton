@@ -1,0 +1,28 @@
+{
+  "_note": "DRAFT translation written with Claude; have a native speaker check it before use. Building names are made-up words (the same in every language) plus a translated building type. See docs/building-names.md.",
+  "language_name": "Türkçe",
+  "buildings": {
+    "batty_house": "Bimo Çiftliği",
+    "lynch_station": "Dapu Benzin İstasyonu",
+    "harris_hall": "Kepa Fabrikası",
+    "harvey_house": "Monu Evi",
+    "golledge_hall": "Nuto Okulu",
+    "snow_church": "Pami Kilisesi",
+    "sauer_center": "Semo Belediyesi",
+    "tobler_museum": "Toba Müzesi"
+  },
+  "point_to": "Gösterin: {0}",
+  "loading": "Lütfen bekleyin, yükleniyor...",
+  "trial_complete": "Bu bölümü tamamladınız.\nŞimdi bir sonraki rotaya geçeceksiniz.",
+  "return_to_start": "Yolun sonuna ulaştınız.\n\nŞimdi lütfen başlangıç noktasına dönün.",
+  "experiment_complete": "Deney tamamlandı!\n\nLütfen \"Esc\" tuşuna basın ve\ndeneyden çıkışa tıklayın.",
+  "splash_language": "Dil",
+  "splash_language_keys": "Sol / sağ ok tuşları: dili değiştir",
+  "splash_controls": "Kontroller",
+  "controls_keyboard": "Yalnızca klavye",
+  "controls_keyboard_help": "Yukarı ok veya W: ileri    Aşağı ok veya S: geri\nSol / sağ ok veya A / D: dön",
+  "controls_mouse_keyboard": "Fare ve klavye",
+  "controls_mouse_keyboard_help": "W A S D: yürü    Fare: etrafa bak",
+  "splash_start": "Başla",
+  "splash_press_enter": "veya Enter'a basın"
+}

@@ -39,15 +39,16 @@ public static class SilctonSignTools
         foreach (string id in SilctonStrings.BuildingIds)
         {
             string english = SilctonStrings.English["building." + id];
-            var go = new GameObject("Sign - " + english);
+            var go = new GameObject($"Sign - {english} (originally {SilctonStrings.OriginalNames[id]})");
             go.transform.SetParent(root.transform, false);
 
             // Start above the building's pointing-task marker ("Snow diamond" etc.), if there is one.
-            GameObject marker = GameObject.Find(english.Split(' ')[0] + " diamond");
+            GameObject marker = GameObject.Find(SilctonStrings.OriginalNames[id].Split(' ')[0] + " diamond");
             if (marker != null) go.transform.position = marker.transform.position + Vector3.up * 4f;
 
             var tmp = go.AddComponent<TextMeshPro>();
-            tmp.text = english;
+            tmp.text = SilctonStrings.SignText(id);
+            tmp.fontStyle = FontStyles.Bold;
             tmp.color = Color.black; // the original lettering is black
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.enableWordWrapping = false;

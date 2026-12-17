@@ -1,0 +1,28 @@
+{
+  "_note": "DRAFT translation written with Claude; have a native speaker check it before use. Building names are made-up words (the same in every language) plus a translated building type. See docs/building-names.md.",
+  "language_name": "Deutsch",
+  "buildings": {
+    "batty_house": "Bimo-Hof",
+    "lynch_station": "Dapu-Tankstelle",
+    "harris_hall": "Kepa-Fabrik",
+    "harvey_house": "Monu-Haus",
+    "golledge_hall": "Nuto-Schule",
+    "snow_church": "Pami-Kirche",
+    "sauer_center": "Semo-Rathaus",
+    "tobler_museum": "Toba-Museum"
+  },
+  "point_to": "Zeigen Sie auf: {0}",
+  "loading": "Bitte warten, wird geladen...",
+  "trial_complete": "Sie haben diesen Teil abgeschlossen.\nSie gehen jetzt zur nächsten Route.",
+  "return_to_start": "Sie haben das Ende des Weges erreicht.\n\nBitte gehen Sie jetzt zurück zum Start.",
+  "experiment_complete": "Experiment beendet!\n\nBitte drücken Sie die Taste „Esc“ und klicken Sie auf\n„Experiment beenden“.",
+  "splash_language": "Sprache",
+  "splash_language_keys": "Pfeiltasten links / rechts: Sprache wechseln",
+  "splash_controls": "Steuerung",
+  "controls_keyboard": "Nur Tastatur",
+  "controls_keyboard_help": "Pfeil hoch oder W: vorwärts    Pfeil runter oder S: rückwärts\nPfeile links / rechts oder A / D: drehen",
+  "controls_mouse_keyboard": "Maus und Tastatur",
+  "controls_mouse_keyboard_help": "W A S D: gehen    Maus: umsehen",
+  "splash_start": "Starten",
+  "splash_press_enter": "oder Enter drücken"
+}

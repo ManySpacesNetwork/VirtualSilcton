@@ -101,7 +101,7 @@ public static class SilctonSignAutoPlace
         Vector3 across = Vector3.Cross(Vector3.up, along);
 
         // The original signs are one-sided; the readable side faces the building's pointing-task marker.
-        GameObject marker = GameObject.Find(SilctonStrings.English["building." + buildingId].Split(' ')[0] + " diamond");
+        GameObject marker = GameObject.Find(SilctonStrings.OriginalNames[buildingId].Split(' ')[0] + " diamond");
         if (marker == null) return "no pointing-task marker to tell the sign's front";
         Vector3 front = Vector3.Dot(marker.transform.position - c, across) >= 0 ? across : -across;
         Vector3 forward = -front;                               // TextMeshPro is read looking along +forward
@@ -118,16 +118,16 @@ public static class SilctonSignAutoPlace
 
         // ---- the live-text sign
         string english = SilctonStrings.English["building." + buildingId];
-        var go = new GameObject("Sign - " + english);
+        var go = new GameObject($"Sign - {english} (originally {SilctonStrings.OriginalNames[buildingId]})");
         go.transform.SetParent(root, false);
         go.transform.SetPositionAndRotation(
             c + right * ((boxMin + boxMax) / 2f) + Vector3.up * ((yMin + yMax) / 2f - c.y) + front * (frontFace + FrontGap),
             Quaternion.LookRotation(forward, Vector3.up));
 
         var tmp = go.AddComponent<TextMeshPro>();
-        tmp.text = english;
+        tmp.text = SilctonStrings.SignText(buildingId);
         tmp.color = mr != null && mr.sharedMaterial != null && mr.sharedMaterial.HasProperty("_Color") ? mr.sharedMaterial.color : Color.black;
-        tmp.fontStyle = FontStyles.Bold | FontStyles.UpperCase; // as the originals: bold capitals
+        tmp.fontStyle = FontStyles.Bold; // capitals come from SilctonStrings.SignText, as the originals
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.enableWordWrapping = false;
         tmp.overflowMode = TextOverflowModes.Overflow;
@@ -140,7 +140,7 @@ public static class SilctonSignAutoPlace
         TMP_CharacterInfo h = tmp.textInfo.characterInfo[0];
         float capPer10 = h.topLeft.y - h.bottomLeft.y; // glyph height of a capital at font size 10
         float fontSize = capPer10 > 0f ? 10f * (yMax - yMin) / capPer10 : 3f;
-        tmp.text = english;
+        tmp.text = SilctonStrings.SignText(buildingId);
         tmp.enableAutoSizing = true;
         tmp.fontSizeMax = fontSize;
         tmp.fontSizeMin = fontSize * 0.35f;

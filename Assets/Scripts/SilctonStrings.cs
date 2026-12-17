@@ -31,24 +31,37 @@ public static class SilctonStrings
     public const string DefaultLanguage = "en";
     public const string FolderName = "Silcton-Strings";
 
-    /// <summary>Building IDs in pointing-task order (targetBuildingIndex 0-7 in the data).</summary>
+    /// <summary>
+    /// Building IDs in pointing-task order (targetBuildingIndex 0-7 in the data). The IDs are the
+    /// original Silcton names; the names shown are made-up names plus a building type
+    /// (docs/building-names.md).
+    /// </summary>
     public static readonly string[] BuildingIds =
     {
         "batty_house", "lynch_station", "harris_hall", "harvey_house",
         "golledge_hall", "snow_church", "sauer_center", "tobler_museum",
     };
 
+    /// <summary>Original Silcton names, by building ID (scene objects such as "Batty diamond" still use them).</summary>
+    public static readonly Dictionary<string, string> OriginalNames = new Dictionary<string, string>
+    {
+        { "batty_house", "Batty House" }, { "lynch_station", "Lynch Station" },
+        { "harris_hall", "Harris Hall" }, { "harvey_house", "Harvey House" },
+        { "golledge_hall", "Golledge Hall" }, { "snow_church", "Snow Church" },
+        { "sauer_center", "Sauer Center" }, { "tobler_museum", "Tobler Museum" },
+    };
+
     /// <summary>Built-in English. Also the source text matched in scenes and prefabs.</summary>
     public static readonly Dictionary<string, string> English = new Dictionary<string, string>
     {
-        { "building.batty_house", "Batty House" },
-        { "building.lynch_station", "Lynch Station" },
-        { "building.harris_hall", "Harris Hall" },
-        { "building.harvey_house", "Harvey House" },
-        { "building.golledge_hall", "Golledge Hall" },
-        { "building.snow_church", "Snow Church" },
-        { "building.sauer_center", "Sauer Center" },
-        { "building.tobler_museum", "Tobler Museum" },
+        { "building.batty_house", "Bimo Farm" },
+        { "building.lynch_station", "Dapu Gas Station" },
+        { "building.harris_hall", "Kepa Factory" },
+        { "building.harvey_house", "Monu House" },
+        { "building.golledge_hall", "Nuto School" },
+        { "building.snow_church", "Pami Church" },
+        { "building.sauer_center", "Semo Town Hall" },
+        { "building.tobler_museum", "Toba Museum" },
 
         { "point_to", "Point to {0}" },
         { "loading", "Please wait, loading..." },
@@ -95,6 +108,17 @@ public static class SilctonStrings
     }
 
     public static string BuildingName(string buildingId) => Get("building." + buildingId);
+
+    /// <summary>
+    /// A building name in capitals, as on the signs. Uses the language's rules where they differ
+    /// from the default (Turkish and Azerbaijani i -> İ); scripts without case are unchanged.
+    /// </summary>
+    public static string SignText(string buildingId)
+    {
+        string name = BuildingName(buildingId);
+        if (Language.StartsWith("tr") || Language.StartsWith("az")) name = name.Replace('i', 'İ');
+        return name.ToUpperInvariant();
+    }
 
     public static string BuildingName(int index) =>
         index >= 0 && index < BuildingIds.Length ? BuildingName(BuildingIds[index]) : "?";
@@ -265,12 +289,32 @@ public static class SilctonStrings
         session.settings.SetValue("language_name", LanguageName);
         session.settings.SetValue("strings_file_loaded", FileLoaded);
         session.settings.SetValue("strings_warnings", string.Join(" | ", Warnings));
+        // The names shown, by targetBuildingIndex, and the original Silcton names they stand for.
+        var shown = new List<object>();
+        var original = new List<object>();
+        foreach (string id in BuildingIds) { shown.Add(BuildingName(id)); original.Add(OriginalNames[id]); }
+        session.settings.SetValue("building_names", shown);
+        session.settings.SetValue("building_original_names", original);
     }
 
     /// <summary>
     /// Replaces known English messages in every loaded scene (active or not) with the chosen
     /// language. Call after a scene loads or a UI prefab is instantiated.
     /// </summary>
+    /// <summary>
+    /// Font for on-screen UI text (splash, pointing prompt, messages): Liberation Sans, which has the
+    /// same metrics as Arial and also covers Cyrillic and Greek. Unity's built-in WebGL font does not.
+    /// </summary>
+    public static Font UiFont
+    {
+        get
+        {
+            if (uiFont == null) uiFont = Resources.Load<Font>("Fonts/SilctonUI");
+            return uiFont;
+        }
+    }
+    static Font uiFont;
+
     public static void TranslateLoadedText()
     {
         foreach (TMP_Text t in UnityEngine.Object.FindObjectsOfType<TMP_Text>(true))
@@ -281,6 +325,7 @@ public static class SilctonStrings
         }
         foreach (UnityEngine.UI.Text t in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Text>(true))
         {
+            if (UiFont != null && t.font != null && IsBuiltInFont(t.font)) t.font = UiFont;
             string translated = TranslateSourceText(t.text);
             if (translated != null) t.text = translated;
         }
@@ -295,6 +340,8 @@ public static class SilctonStrings
             if (Normalize(English[key]) == normalized) return Get(key);
         return null;
     }
+
+    static bool IsBuiltInFont(Font f) => f.name == "Arial" || f.name == "LegacyRuntime";
 
     static string Normalize(string s) => Regex.Replace(s, @"\s+", " ").Trim();
 }

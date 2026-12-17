@@ -1,0 +1,28 @@
+{
+  "_note": "DRAFT translation written with Claude; have a native speaker check it before use. Building names are made-up words (the same in every language) plus a translated building type. See docs/building-names.md.",
+  "language_name": "Português (Brasil)",
+  "buildings": {
+    "batty_house": "Fazenda Bimo",
+    "lynch_station": "Posto Dapu",
+    "harris_hall": "Fábrica Kepa",
+    "harvey_house": "Casa Monu",
+    "golledge_hall": "Escola Nuto",
+    "snow_church": "Igreja Pami",
+    "sauer_center": "Prefeitura Semo",
+    "tobler_museum": "Museu Toba"
+  },
+  "point_to": "Aponte para: {0}",
+  "loading": "Aguarde, carregando...",
+  "trial_complete": "Você concluiu esta parte.\nAgora você seguirá para o próximo percurso.",
+  "return_to_start": "Você chegou ao fim do caminho.\n\nAgora volte ao ponto de partida.",
+  "experiment_complete": "Experimento concluído!\n\nPressione a tecla \"Esc\" e clique em\nsair do experimento.",
+  "splash_language": "Idioma",
+  "splash_language_keys": "Setas esquerda / direita: mudar idioma",
+  "splash_controls": "Controles",
+  "controls_keyboard": "Somente teclado",
+  "controls_keyboard_help": "Seta para cima ou W: andar para frente    Seta para baixo ou S: andar para trás\nSetas esquerda / direita ou A / D: virar",
+  "controls_mouse_keyboard": "Mouse e teclado",
+  "controls_mouse_keyboard_help": "W A S D: andar    Mouse: olhar ao redor",
+  "splash_start": "Começar",
+  "splash_press_enter": "ou pressione Enter"
+}
