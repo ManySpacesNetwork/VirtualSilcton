@@ -10,18 +10,16 @@ using UXF;
 /// from above, and can move them until they press Done. Clicking a building and then a spot in the
 /// square also places it (for touchpads), and there is a keyboard alternative.
 ///
-/// Data (this trial):
-///  - trial_results.csv: mb_r_all, mb_r_route_a, mb_r_route_b, mb_r_within (mean of the two routes),
-///    mb_scale, mb_rotation_deg, mb_duration_s, mb_input.
-///    r is the Euclidean bidimensional regression coefficient (Friedman and Kohler 2003) between
-///    the placed and the true positions: 1 = the same layout up to position, size and rotation.
-///  - trialresults/model_building_T###.csv: one row per building, with its placed position
-///    (0-1 in the square, x right, y up), its true position and how it was placed.
+/// Data (this trial). Positions are 0-1 in the square, x to the right, y up. Nothing is scored and
+/// nothing is shown to the participant.
+///  - trial_results.csv: mb_[id]_x and mb_[id]_y for each building (ids as in SilctonStrings.BuildingIds,
+///    e.g. mb_batty_house_x), mb_duration_s, mb_input.
+///  - othertrialdata/model_building_T###.csv: one row per building, with its placed position, its true
+///    position in the town (for later analysis), placement order, time of first placement and moves.
 /// The whole UI is built here, so the scene needs only a camera and this component.
 ///
 /// Testing: press Play in this scene on its own. Without a UXF session nothing is saved; after
-/// Done the scores are shown, with a button to try again. The language is testLanguage, or the
-/// settings file's.
+/// Done a Try again button appears. The language is testLanguage, or the settings file's.
 /// </summary>
 public class ModelBuildingTask : MonoBehaviour
 {
@@ -365,22 +363,15 @@ public class ModelBuildingTask : MonoBehaviour
         finished = true;
         float duration = Time.realtimeSinceStartup - startTime;
 
-        var placed = new Vector2[cards.Count];
-        for (int i = 0; i < cards.Count; i++) placed[i] = cards[i].position;
-
-        var all = BidimensionalRegression.Euclidean(TruePositions, placed);
-        var routeA = BidimensionalRegression.Euclidean(Slice(TruePositions, 0, 4), Slice(placed, 0, 4));
-        var routeB = BidimensionalRegression.Euclidean(Slice(TruePositions, 4, 4), Slice(placed, 4, 4));
-
         Trial trial = Session.instance != null ? Session.instance.CurrentTrial : null;
         if (trial != null)
         {
-            trial.result["mb_r_all"] = all.r;
-            trial.result["mb_r_route_a"] = routeA.r;
-            trial.result["mb_r_route_b"] = routeB.r;
-            trial.result["mb_r_within"] = (routeA.r + routeB.r) / 2f;
-            trial.result["mb_scale"] = all.scale;
-            trial.result["mb_rotation_deg"] = all.rotationDeg;
+            foreach (Card c in cards)
+            {
+                string id = SilctonStrings.BuildingIds[c.index];
+                trial.result[$"mb_{id}_x"] = c.position.x;
+                trial.result[$"mb_{id}_y"] = c.position.y;
+            }
             trial.result["mb_duration_s"] = duration;
             trial.result["mb_input"] = usedMouse && usedKeyboard ? "mouse_and_keyboard" : usedKeyboard ? "keyboard" : "mouse";
 
@@ -402,24 +393,22 @@ public class ModelBuildingTask : MonoBehaviour
             }
             trial.SaveDataTable(table, "model_building");
         }
-        Debug.Log($"[ModelBuilding] r all {all.r:0.###}, route A {routeA.r:0.###}, route B {routeB.r:0.###}, {duration:0.#} s");
+        Debug.Log($"[ModelBuilding] all buildings placed, {duration:0.#} s");
 
-        if (Standalone) { ShowTestResults(all, routeA, routeB, duration); return; }
+        if (Standalone) { ShowTestEnd(); return; }
         Destroy(cardLayer.root.gameObject); // the end screen follows
         if (trial != null) trial.End();
     }
 
-    // Standalone testing: scores on screen (researcher-facing, English), nothing saved.
-    void ShowTestResults(BidimensionalRegression.Fit all, BidimensionalRegression.Fit a, BidimensionalRegression.Fit b, float duration)
+    // Standalone testing: nothing was saved; offer another go.
+    void ShowTestEnd()
     {
         RectTransform root = (RectTransform)cardLayer.root;
-        var panel = NewRect("Test results", root, new Vector2(410f, -240f), new Vector2(720f, 260f));
+        var panel = NewRect("Test finished", root, new Vector2(410f, -240f), new Vector2(720f, 200f));
         panel.gameObject.AddComponent<Image>().color = new Color(0.2f, 0.19f, 0.19f);
-        Text t = NewText("Scores", panel, new Vector2(0f, 40f), new Vector2(680f, 170f), 20, Color.white);
-        t.text = "TEST - not saved (no UXF session)\n" +
-                 $"r all {all.r:0.000}    route A {a.r:0.000}    route B {b.r:0.000}    within {(a.r + b.r) / 2f:0.000}\n" +
-                 $"rotation {all.rotationDeg:0.0}°    time {duration:0.0} s    input {(usedMouse && usedKeyboard ? "mouse and keyboard" : usedKeyboard ? "keyboard" : "mouse")}";
-        var again = NewRect("Try again", panel, new Vector2(0f, -85f), new Vector2(220f, 50f));
+        Text t = NewText("Note", panel, new Vector2(0f, 40f), new Vector2(680f, 80f), 20, Color.white);
+        t.text = "Test run finished. Nothing was saved (no UXF session).";
+        var again = NewRect("Try again", panel, new Vector2(0f, -50f), new Vector2(220f, 50f));
         again.gameObject.AddComponent<Image>().color = new Color(0.45f, 0.78f, 0.62f);
         again.gameObject.AddComponent<Button>().onClick.AddListener(() =>
             UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name));
@@ -427,13 +416,6 @@ public class ModelBuildingTask : MonoBehaviour
         label.text = "Try again";
         status.gameObject.SetActive(false);
         done.gameObject.SetActive(false);
-    }
-
-    static Vector2[] Slice(Vector2[] a, int start, int count)
-    {
-        var s = new Vector2[count];
-        System.Array.Copy(a, start, s, 0, count);
-        return s;
     }
 
     class MapClick : MonoBehaviour, IPointerClickHandler
@@ -451,47 +433,5 @@ public class ModelBuildingTask : MonoBehaviour
         public void OnDrag(PointerEventData e) => task.Drag(card, e);
         public void OnEndDrag(PointerEventData e) => task.EndDrag(card);
         public void OnPointerClick(PointerEventData e) { if (!e.dragging) task.Select(card); }
-    }
-}
-
-/// <summary>Euclidean bidimensional regression (Tobler 1965; Friedman and Kohler 2003).</summary>
-public static class BidimensionalRegression
-{
-    public struct Fit
-    {
-        /// <summary>Correlation between the layouts after the best shift, scaling and rotation (0-1).</summary>
-        public float r;
-        /// <summary>Dependent units per independent unit.</summary>
-        public float scale;
-        /// <summary>Counter-clockwise rotation from the independent to the dependent layout.</summary>
-        public float rotationDeg;
-    }
-
-    /// <summary>Fits dependent = shift + scale x rotation x independent, treating points as complex numbers.</summary>
-    public static Fit Euclidean(Vector2[] independent, Vector2[] dependent)
-    {
-        int n = independent.Length;
-        Vector2 ma = Vector2.zero, mb = Vector2.zero;
-        for (int i = 0; i < n; i++) { ma += independent[i]; mb += dependent[i]; }
-        ma /= n; mb /= n;
-
-        double sre = 0, sim = 0, saa = 0, sbb = 0;
-        for (int i = 0; i < n; i++)
-        {
-            double ax = independent[i].x - ma.x, ay = independent[i].y - ma.y;
-            double bx = dependent[i].x - mb.x, by = dependent[i].y - mb.y;
-            // conj(a) * b
-            sre += ax * bx + ay * by;
-            sim += ax * by - ay * bx;
-            saa += ax * ax + ay * ay;
-            sbb += bx * bx + by * by;
-        }
-        var fit = new Fit();
-        if (saa <= 0 || sbb <= 0) return fit;
-        double cross = System.Math.Sqrt(sre * sre + sim * sim);
-        fit.r = (float)(cross / System.Math.Sqrt(saa * sbb));
-        fit.scale = (float)(cross / saa);
-        fit.rotationDeg = (float)(System.Math.Atan2(sim, sre) * 180.0 / System.Math.PI);
-        return fit;
     }
 }
