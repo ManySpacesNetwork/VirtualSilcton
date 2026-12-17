@@ -20,7 +20,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Silcton_Pointing_Standalone.unity
     guid: 91f53aa8202680f40b3039b84c7fd4d4
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Silcton_Coordinates_Test.unity
     guid: b63bdf22604a79a4e9f07bab73e7bc68
   m_configObjects:

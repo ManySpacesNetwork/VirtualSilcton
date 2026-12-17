@@ -90,7 +90,6 @@ public class GenerateSession : MonoBehaviour
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         player.GetComponent<FirstPersonController>().enabled = true;
-        player.GetComponent<Move_Look_Standalone>().enabled = true;
         Cursor.lockState = CursorLockMode.Locked;
     }
 
@@ -146,7 +145,11 @@ public class GenerateSession : MonoBehaviour
         player.GetComponent<PositionRotationTracker>().objectName = $"player_{Session.instance.currentTrialNum}";
         Session.instance.trackedObjects.Add(player.GetComponent<PositionRotationTracker>());
 
-        if (Session.instance.currentTrialNum == 4)
+        // Identify the pointing task by its scene, not by trial number, so sites can
+        // configure a different number of routes. (Tracker names keep the old numbering:
+        // currentTrialNum here is still the previous trial, so the pointing trial after
+        // four routes writes player_4_... as before.)
+        if (player.scene.name == pointing_scene)
         {
             player.AddComponent<PointingTracker>();
             player.GetComponent<PointingTracker>().objectName = $"player_{Session.instance.currentTrialNum}";
